@@ -3,7 +3,16 @@ import pickle
 import unittest
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from status_machina import FixedDelay, RetryAt, RetryExhausted, RetryPolicy, RetryWaitError, RetryWaits, WaitCorrelation
+
+from status_machina import (
+    FixedDelay,
+    RetryAt,
+    RetryExhausted,
+    RetryPolicy,
+    RetryWaitError,
+    RetryWaits,
+    WaitCorrelation,
+)
 
 NOW = datetime(2026, 11, 29, tzinfo=timezone.utc)
 

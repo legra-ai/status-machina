@@ -1,9 +1,12 @@
 """Typed caller-owned wait checkpoints, without native handles or I/O."""
 from __future__ import annotations
+
 from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Generic
+
 from typing_extensions import TypeVar
+
 if TYPE_CHECKING:
     from .retry import WakeIntent
 

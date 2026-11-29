@@ -252,7 +252,7 @@ class RetryWaits(Generic[InstanceT, OperationT, PayloadT]):
             raise TypeError("generation must be an integer")
         owner = cls(instance=checkpoint.instance, capacity=checkpoint.capacity)
         # bounded: at most capacity records are encoded; capacity is kernel-validated.
-        entries = []
+        entries: list[dict[str, object]] = []
         for entry in checkpoint.entries:
             if len(entries) == checkpoint.capacity:
                 raise errors.WaitCapacityReachedError("retry wait capacity is exhausted", limit=checkpoint.capacity)
