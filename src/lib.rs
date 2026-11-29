@@ -178,6 +178,7 @@ pub use record::{
     TransitionDefinitionRecord,
 };
 pub use retry::{
+    RetryOutcome,
     RetryPolicy,
     RetryPolicyBuildError,
     RetryPolicyBuilder,

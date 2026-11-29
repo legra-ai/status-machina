@@ -9,16 +9,29 @@ pub use waits::{
     WakeIntent,
 };
 
+/// Caller classification of an external operation's outcome.
+///
+/// Rejected local transitions are not external failures and must not be counted
+/// or submitted for retry evaluation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RetryOutcome {
+    /// The failed external operation may be attempted again.
+    Retryable,
+    /// The operation completed or failed permanently; never request a retry.
+    Terminal,
+}
+
 /// Declarative retry decision evaluated using caller-supplied attempt data.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RetrySchedule {
     /// Request a wake after this delay; no timer is created by this crate.
     At(Duration),
-    /// The configured attempt or elapsed-time bound has been reached.
+    /// No retry is allowed by the outcome, attempt count, or elapsed-time
+    /// bound.
     Exhausted,
 }
 
-/// Invalid bounded retry configuration.
+/// Invalid retry configuration.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum RetryPolicyBuildError {
     /// A retry delay must be positive.
@@ -41,11 +54,17 @@ enum DelayRule {
     },
 }
 
-/// Bounded fixed or capped exponential retry policy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum AttemptLimit {
+    Finite(u32),
+    Indefinite,
+}
+
+/// Fixed or capped exponential retry policy with explicit attempt limits.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct RetryPolicy {
     delay: DelayRule,
-    max_attempts: u32,
+    max_attempts: AttemptLimit,
     max_elapsed: Option<Duration>,
 }
 
@@ -60,10 +79,35 @@ impl RetryPolicy {
         }
     }
 
-    /// Evaluate the next retry from caller-owned counts and elapsed duration.
+    /// Evaluate an explicitly classified external outcome using caller-owned
+    /// data.
+    ///
+    /// Terminal outcomes never request a wake. Counts include the initial
+    /// attempt; zero means no failed operation and never requests a wake.
+    /// No clock is read.
+    #[must_use]
+    pub fn schedule_outcome(
+        self,
+        outcome: RetryOutcome,
+        failed_attempts: u32,
+        elapsed: Duration,
+    ) -> RetrySchedule {
+        if outcome == RetryOutcome::Terminal {
+            return RetrySchedule::Exhausted;
+        }
+        self.schedule(failed_attempts, elapsed)
+    }
+
+    /// Evaluate a retryable external failure from caller-owned counts and time.
+    ///
+    /// The caller has already classified this failure as retryable. Use
+    /// [`Self::schedule_outcome`] when that classification is part of
+    /// evaluation.
     #[must_use]
     pub fn schedule(self, failed_attempts: u32, elapsed: Duration) -> RetrySchedule {
-        if failed_attempts == 0 || failed_attempts >= self.max_attempts {
+        if failed_attempts == 0
+            || matches!(self.max_attempts, AttemptLimit::Finite(limit) if failed_attempts >= limit)
+        {
             return RetrySchedule::Exhausted;
         }
         let delay = match self.delay {
@@ -95,7 +139,7 @@ impl RetryPolicy {
 /// Builder for validated retry limits and delay rules.
 pub struct RetryPolicyBuilder {
     delay: Option<DelayRule>,
-    max_attempts: Option<u32>,
+    max_attempts: Option<AttemptLimit>,
     max_elapsed: Option<Duration>,
 }
 
@@ -117,7 +161,17 @@ impl RetryPolicyBuilder {
     /// Bound total operation attempts, including the initial attempt.
     #[must_use]
     pub const fn max_attempts(mut self, attempts: u32) -> Self {
-        self.max_attempts = Some(attempts);
+        self.max_attempts = Some(AttemptLimit::Finite(attempts));
+        self
+    }
+
+    /// Explicitly retry without an attempt-count bound.
+    ///
+    /// Delay caps and any configured elapsed-time window still apply. Counts
+    /// remain caller-owned; this policy never increments or clamps them.
+    #[must_use]
+    pub const fn indefinite_attempts(mut self) -> Self {
+        self.max_attempts = Some(AttemptLimit::Indefinite);
         self
     }
 
@@ -148,7 +202,7 @@ impl RetryPolicyBuilder {
         let max_attempts = self
             .max_attempts
             .ok_or(RetryPolicyBuildError::TooFewAttempts)?;
-        if max_attempts < 2 {
+        if matches!(max_attempts, AttemptLimit::Finite(attempts) if attempts < 2) {
             return Err(RetryPolicyBuildError::TooFewAttempts);
         }
         Ok(RetryPolicy {
