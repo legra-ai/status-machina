@@ -51,6 +51,11 @@ pub struct WakeIntent<P, I: crate::MachineIds = crate::DefaultIds> {
 }
 
 impl<P, I: crate::MachineIds> WakeIntent<P, I> {
+    /// Move the correlation, deadline and caller-owned payload without cloning.
+    pub fn into_parts(self) -> (WaitCorrelation<I>, SystemTime, P) {
+        (self.correlation, self.deadline, self.payload)
+    }
+
     /// Identity that a reminder must return unchanged.
     pub const fn correlation(&self) -> &WaitCorrelation<I> {
         &self.correlation
@@ -67,7 +72,7 @@ impl<P, I: crate::MachineIds> WakeIntent<P, I> {
     }
 }
 
-/// Refusal to allocate a wait; the existing wait set remains unchanged.
+/// Refusal to allocate or restore a wait; no partial owner is exposed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum RetryWaitError {
     /// Capacity is absent or outside the supported 1..=4096 range.
@@ -79,4 +84,13 @@ pub enum RetryWaitError {
     /// The owner cannot assign another non-reusable generation.
     #[error("retry wait generation is exhausted")]
     GenerationExhausted,
+    /// A restored correlation has a foreign owner, zero or future generation.
+    #[error("restored wait correlation does not belong to the supplied owner generation")]
+    InvalidCorrelation,
+    /// Multiple restored waits name the same operation.
+    #[error("restored waits contain a duplicate operation")]
+    DuplicateOperation,
+    /// Multiple restored waits reuse one generation.
+    #[error("restored waits contain a duplicate generation")]
+    DuplicateGeneration,
 }

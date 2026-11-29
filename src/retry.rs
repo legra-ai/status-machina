@@ -3,6 +3,8 @@ use std::time::Duration;
 mod waits;
 pub use waits::{
     RetryWaitError,
+    RetryWaitRecord,
+    RetryWaitSnapshot,
     RetryWaits,
     RetryWaitsBuilder,
     WaitCorrelation,

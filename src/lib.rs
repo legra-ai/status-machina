@@ -184,6 +184,8 @@ pub use retry::{
     RetryPolicyBuilder,
     RetrySchedule,
     RetryWaitError,
+    RetryWaitRecord,
+    RetryWaitSnapshot,
     RetryWaits,
     RetryWaitsBuilder,
     WaitCorrelation,
