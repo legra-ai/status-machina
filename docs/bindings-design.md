@@ -671,7 +671,7 @@ definitions as registry entries.
 
 Both languages expose `RetryPolicy`, `FixedDelay`, `ExponentialBackoff`,
 `RetryAt`/`RetryExhausted` (discriminated by `kind`), `WaitCorrelation`,
-`WakeIntent` and `RetryWaits`. Python uses frozen dataclasses with
+`WakeIntent`, `RetryWaits`, `RetryWaitRecord` and `RetryWaitSnapshot`. Python uses frozen dataclasses with
 `datetime.timedelta` durations and timezone-aware `datetime` instants, returned
 in UTC. JavaScript uses frozen classes, `Date` instants and a package `Duration`:
 Node.js 22/24 ship no Temporal, and `number` milliseconds can neither carry Rust's
@@ -681,7 +681,8 @@ TypeScript narrows schedules by `kind` and keeps the instance, operation and
 payload types of a wait set.
 
 The kernel decides every rule through `status_machina_bridge::retry`:
-`RetryPolicy::builder` and `schedule`, and `RetryWaits::builder`, `schedule`,
+`RetryPolicy::builder`, `schedule` and `schedule_outcome`, and `RetryWaits::builder`,
+`restore`, `into_snapshot`, `schedule`,
 `pending`, `get`, `mark_registered`, `is_due`, `consume` and `cancel`. Neither
 language computes delays, checks windows, assigns generations or matches wakes.
 Durations and instants cross as decimal seconds plus nanoseconds, so the bridge
@@ -696,8 +697,9 @@ API decisions:
   Construction grants nothing: a wait set matches only the exact current
   instance, operation and generation, as for a clone.
 - The elapsed window is required: `max_elapsed`/`maxElapsed` is a duration, or
-  `None`/`null` for an explicitly indefinite window. The attempt bound is always
-  finite. Omission is a type error in both languages.
+  `None`/`null` for an explicitly indefinite window. The attempt limit must also
+  be explicit: an integer or `None`/`null` for indefinite attempts. Omission is
+  a type error in both languages. Explicit terminal outcomes never retry.
 - Each wait set interns its operations (type-qualified in Python, `Map`
   semantics in JavaScript) and lowers a correlation's instance to "this owner"
   or "another". An operation it never interned crosses as absent, so the kernel
@@ -711,7 +713,8 @@ API decisions:
 - `Duration.after(date)` rounds up to the millisecond, so a JavaScript deadline
   is never early. Python adds a `timedelta` to a `datetime` natively.
 - `GenerationExhausted` needs 2**64 schedules. It maps to
-  `WaitGenerationExhaustedError`; only the kernel unit test reaches it.
+  `WaitGenerationExhaustedError`; restored maximal counters exercise it in each
+  language without replaying schedules.
 
 Errors are `RetryPolicyError` (`ZeroDelayError`, `TooFewAttemptsError`,
 `CapBelowInitialError`), `RetryWaitError` (`InvalidWaitCapacityError`,
@@ -720,11 +723,24 @@ Errors are `RetryPolicyError` (`ZeroDelayError`, `TooFewAttemptsError`,
 the native `value` and the capacity `limit` in their context. In Python the
 capacity errors are also `LimitError`s and `RetryRangeError` is a `ValueError`.
 
-Evidence: `tests/retry_waits.rs` (+1, rebuilt correlations) and
-`bindings/core/tests/retry.rs` (5); `python/tests/test_retry.py` (16) and
-`npm/tests/retry.test.mjs` (14), plus one example test in each language.
+Checked native checkpoints expose the instance, last generation (even empty),
+capacity and bounded intent/registration records. Snapshot payloads stay in the
+language and are shared without cloning. Restore validates correlations,
+duplicate operations/generations and bounds atomically in the kernel, without
+callbacks, effects or scheduler registration. Python dataclass checkpoints have
+no native handle and support caller-selected encoding; Node preserves BigInt,
+Date and identity semantics through a caller-selected encoder. Callers maintain
+a single authoritative owner and reconcile external registrations; local flags
+do not prove a scheduler survived. See [retry checkpoints](retry-checkpoints.md).
+
+Evidence: `tests/retry_policy.rs`, `tests/retry_waits.rs`,
+`tests/retry_wait_restore.rs`, `bindings/core/tests/retry.rs`,
+`python/tests/test_retry.py`, `python/tests/test_retry_restore.py`,
+`npm/tests/retry.test.mjs` and `npm/tests/retry-restore.test.mjs`, plus the runnable
+examples and both typing fixtures.
 Positive tests cover fixed multi-hour delays, capped backoff, window exhaustion,
-an indefinite window, saturating doubling, registration distinct from
+explicit indefinite attempts and elapsed windows, terminal outcomes, saturating
+doubling, registration distinct from
 consumption, replacement, rebuilt correlations, pre-epoch instants and
 independent snapshots. Negative tests cover every reachable policy and wait
 rejection, range errors with their field, elapsed-sum overflow (JavaScript,
