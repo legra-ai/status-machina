@@ -58,6 +58,16 @@ impl NativeRetryWaits {
             waits: RefCell::new(write(&self.waits)?.clone()),
         })
     }
+    #[napi(factory)]
+    pub fn restore(source: String) -> napi::Result<Self> {
+        Ok(Self {
+            waits: RefCell::new(Waits::restore(&source).map_err(failure)?),
+        })
+    }
+    #[napi]
+    pub fn snapshot(&self) -> napi::Result<String> {
+        Ok(encode(&write(&self.waits)?.snapshot()))
+    }
     #[napi]
     pub fn schedule(&self, source: String) -> napi::Result<String> {
         write(&self.waits)?.schedule(&source).map_err(failure)
