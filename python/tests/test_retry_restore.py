@@ -52,3 +52,22 @@ class RetryRestoreTests(unittest.TestCase):
         with self.assertRaises(RetryWaitError):
             RetryWaits.restore(replace(checkpoint, entries=(foreign,)))
         self.assertIsNotNone(waits.get("first"))
+
+    def test_restore_checks_generations_bounds_and_exhaustion(self):
+        waits = RetryWaits(instance="owner", capacity=2)
+        waits.schedule("first", NOW, 7)
+        checkpoint = waits.snapshot()
+        record = checkpoint.entries[0]
+        for generation in (0, 2):
+            invalid = replace(record, intent=replace(record.intent, correlation=WaitCorrelation("owner", "first", generation)))
+            with self.assertRaises(RetryWaitError):
+                RetryWaits.restore(replace(checkpoint, entries=(invalid,)))
+        duplicate = replace(record, intent=replace(record.intent, correlation=WaitCorrelation("owner", "second", 1)))
+        with self.assertRaises(RetryWaitError):
+            RetryWaits.restore(replace(checkpoint, entries=(record, duplicate)))
+        with self.assertRaises(RetryWaitError):
+            RetryWaits.restore(replace(checkpoint, capacity=4097))
+        exhausted = RetryWaits.restore(replace(checkpoint, generation=2**64-1, entries=()))
+        with self.assertRaises(RetryWaitError):
+            exhausted.schedule("first", NOW, 7)
+        self.assertEqual(exhausted.snapshot().generation, 2**64-1)

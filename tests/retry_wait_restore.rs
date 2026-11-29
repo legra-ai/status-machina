@@ -187,3 +187,37 @@ fn restored_exhausted_generation_never_wraps_or_replaces_current_work() {
         u64::MAX
     );
 }
+
+#[test]
+fn the_maximum_bounded_checkpoint_roundtrips_without_losing_entries() {
+    let mut waits = RetryWaits::<usize>::builder(instance(1))
+        .capacity(4096)
+        .build()
+        .unwrap();
+    for index in 0..4096 {
+        waits
+            .schedule(
+                operation(&format!("operation-{index}")),
+                SystemTime::UNIX_EPOCH,
+                index,
+            )
+            .unwrap();
+    }
+    let snapshot = waits.into_snapshot();
+    assert_eq!(snapshot.entries().len(), 4096);
+    let restored = RetryWaits::restore(
+        snapshot.instance_id(),
+        snapshot.generation(),
+        snapshot.capacity(),
+        snapshot.into_entries(),
+    )
+    .unwrap();
+    assert_eq!(restored.pending().count(), 4096);
+    assert_eq!(
+        *restored
+            .get(&operation("operation-4095"))
+            .unwrap()
+            .payload(),
+        4095
+    );
+}

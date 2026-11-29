@@ -31,3 +31,17 @@ test('checked restore rejects duplicates and foreign correlations atomically', (
   assert.throws(() => RetryWaits.restore({ ...checkpoint, entries: [{ ...record, intent }] }), RetryWaitError);
   assert.ok(waits.get('first'));
 });
+test('restore checks generation bounds, duplicate generations and exhaustion', () => {
+  const waits = new RetryWaits({ instance: 'owner', capacity: 2 }); waits.schedule('first', NOW, 7);
+  const checkpoint = waits.snapshot(), record = checkpoint.entries[0];
+  for (const generation of [0n, 2n]) {
+    const correlation = new WaitCorrelation({ instance: 'owner', operation: 'first', generation });
+    assert.throws(() => RetryWaits.restore({ ...checkpoint, entries: [{ ...record, intent: { ...record.intent, correlation } }] }), RetryWaitError);
+  }
+  const correlation = new WaitCorrelation({ instance: 'owner', operation: 'second', generation: 1n });
+  assert.throws(() => RetryWaits.restore({ ...checkpoint, entries: [record, { ...record, intent: { ...record.intent, correlation } }] }), RetryWaitError);
+  assert.throws(() => RetryWaits.restore({ ...checkpoint, capacity: 4097 }), RetryWaitError);
+  const exhausted = RetryWaits.restore({ ...checkpoint, generation: 0xffffffffffffffffn, entries: [] });
+  assert.throws(() => exhausted.schedule('first', NOW, 7), RetryWaitError);
+  assert.equal(exhausted.snapshot().generation, 0xffffffffffffffffn);
+});
