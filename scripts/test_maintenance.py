@@ -176,7 +176,16 @@ class MaintenancePolicyTests(unittest.TestCase):
 
     def test_daily_scoped_maintenance(self):
         config = (ROOT / '.github/dependabot.yml').read_text()
-        self.assertEqual(config.count('interval: daily'), 2)
+        self.assertEqual(config.count('interval: cron'), 2)
+        schedules = re.findall(r'cronjob: "([^\"]+)"', config)
+        self.assertEqual(len(schedules), 2)
+        for expression in schedules:
+            minute, hour, *days = expression.split()
+            self.assertRegex(minute, r'^\d+$')
+            self.assertRegex(hour, r'^\d+$', 'Dependabot requires at least 24 hours')
+            self.assertLess(int(minute), 60)
+            self.assertLess(int(hour), 24)
+            self.assertEqual(days, ['*', '*', '*'])
         self.assertNotIn('include: scope', config)
         self.assertIn('prefix: "build(deps)"', config)
         self.assertIn('security-updates:', config)
