@@ -1,6 +1,6 @@
 import {
   Duration, ExponentialBackoff, FixedDelay, RetryPolicy, RetryWaits, WaitCorrelation,
-  type RetryAt, type RetrySchedule, type WakeIntent,
+  type RetryWaitSnapshot, type RetryAt, type RetrySchedule, type WakeIntent,
 } from '@legra-ai/status-machina';
 
 enum Op { Fetch }
@@ -37,3 +37,11 @@ new RetryWaits({ instance: 'order-1' });
 // @ts-expect-error A Duration is not a number.
 const millis: number = Duration.ofSeconds(1);
 void millis;
+
+const indefinite = new RetryPolicy({ delay: new FixedDelay(Duration.ofSeconds(10)), maxAttempts: null, maxElapsed: null });
+const terminal: RetrySchedule = indefinite.scheduleOutcome('terminal', 1, Duration.ZERO);
+const checkpoint: RetryWaitSnapshot<string, Op, number> = waits.snapshot();
+const restored: RetryWaits<string, Op, number> = RetryWaits.restore(checkpoint);
+void [terminal, restored];
+// @ts-expect-error Outcomes are explicitly classified.
+policy.scheduleOutcome('unknown', 1, Duration.ZERO);

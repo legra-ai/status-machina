@@ -20,6 +20,7 @@ from typing import Any, Generic, Literal, NoReturn, TypeAlias
 from typing_extensions import Self, TypeVar
 
 from . import _native, errors
+from ._retry_checkpoint import RetryWaitRecord, RetryWaitSnapshot
 
 InstanceT = TypeVar("InstanceT", bound=Hashable, default=Hashable)
 OperationT = TypeVar("OperationT", bound=Hashable, default=Hashable)
@@ -33,6 +34,9 @@ _FAILURES: dict[tuple[str, str], type[errors.RetryError]] = {
     ("waits", "invalid_capacity"): errors.InvalidWaitCapacityError,
     ("waits", "capacity_reached"): errors.WaitCapacityReachedError,
     ("waits", "generation_exhausted"): errors.WaitGenerationExhaustedError,
+    ("waits", "invalid_correlation"): errors.RetryWaitError,
+    ("waits", "duplicate_operation"): errors.RetryWaitError,
+    ("waits", "duplicate_generation"): errors.RetryWaitError,
     ("range", "out_of_range"): errors.RetryRangeError,
 }
 
@@ -108,17 +112,19 @@ class RetryExhausted:
     kind: Literal["exhausted"] = field(default="exhausted", init=False)
 
 RetrySchedule: TypeAlias = RetryAt | RetryExhausted
+RetryOutcome: TypeAlias = Literal["retryable", "terminal"]
 
 @dataclass(frozen=True, kw_only=True)
 class RetryPolicy:
-    """A bounded fixed or capped exponential policy, validated by the kernel.
+    """A fixed or capped exponential policy, validated by the kernel.
 
-    ``max_attempts`` counts every attempt, the first included. ``max_elapsed`` is
+    ``max_attempts`` counts every attempt, the first included; ``None`` explicitly
+    allows indefinite attempts. ``max_elapsed`` is
     required: a ``timedelta`` bounds the time since the first attempt, and ``None``
-    explicitly states an indefinite elapsed window (the attempt bound still holds).
+    explicitly states an indefinite elapsed window.
     """
     delay: FixedDelay | ExponentialBackoff
-    max_attempts: int
+    max_attempts: int | None
     max_elapsed: timedelta | None
     _kernel: _native._RetryPolicy = field(init=False, repr=False, compare=False)
 
@@ -130,9 +136,9 @@ class RetryPolicy:
                 "maximum": _duration(self.delay.maximum, "maximum")}
         else:
             raise TypeError("delay must be a FixedDelay or an ExponentialBackoff")
-        if type(self.max_attempts) is not int:
-            raise TypeError("max_attempts must be an integer")
-        source = {"delay": delay, "max_attempts": str(self.max_attempts),
+        if self.max_attempts is not None and type(self.max_attempts) is not int:
+            raise TypeError("max_attempts must be an integer or None (indefinite)")
+        source = {"delay": delay, "max_attempts": None if self.max_attempts is None else str(self.max_attempts),
             "max_elapsed": None if self.max_elapsed is None else _duration(self.max_elapsed, "max_elapsed")}
         values: dict[str, object] = {"max_attempts": self.max_attempts, "max_elapsed": self.max_elapsed,
             **{name: getattr(self.delay, name) for name in ("delay", "initial", "maximum") if hasattr(self.delay, name)}}
@@ -143,9 +149,15 @@ class RetryPolicy:
 
     def schedule(self, failed_attempts: int, elapsed: timedelta) -> RetrySchedule:
         """The kernel decision after ``failed_attempts`` failures, ``elapsed`` since the first attempt."""
+        return self.schedule_outcome("retryable", failed_attempts, elapsed)
+
+    def schedule_outcome(self, outcome: RetryOutcome, failed_attempts: int, elapsed: timedelta) -> RetrySchedule:
+        """Evaluate an explicitly classified external outcome; terminal never retries."""
+        if outcome not in ("retryable", "terminal"):
+            raise ValueError("outcome must be retryable or terminal")
         if type(failed_attempts) is not int:
             raise TypeError("failed_attempts must be an integer")
-        source = {"failed_attempts": str(failed_attempts), "elapsed": _duration(elapsed, "elapsed")}
+        source = {"outcome": outcome, "failed_attempts": str(failed_attempts), "elapsed": _duration(elapsed, "elapsed")}
         try:
             result = json.loads(self._kernel.schedule(json.dumps(source)))
         except _native.NativeFailure as error:
@@ -224,6 +236,40 @@ class RetryWaits(Generic[InstanceT, OperationT, PayloadT]):
     @property
     def capacity(self) -> int:
         return self._capacity
+
+    def snapshot(self) -> RetryWaitSnapshot[InstanceT, OperationT, PayloadT]:
+        """Export bounded caller-owned state without copying payloads or scheduling work."""
+        state = json.loads(self._kernel.snapshot())
+        return RetryWaitSnapshot(self._instance, int(state["generation"]), self._capacity,
+            tuple(RetryWaitRecord(self._intent(entry), entry["registered"]) for entry in state["entries"]))
+
+    @classmethod
+    def restore(cls, checkpoint: RetryWaitSnapshot[InstanceT, OperationT, PayloadT]) -> Self:
+        """Check complete state atomically; caller reconciles external registrations."""
+        if not isinstance(checkpoint, RetryWaitSnapshot):
+            raise TypeError("checkpoint must be a RetryWaitSnapshot")
+        if type(checkpoint.generation) is not int:
+            raise TypeError("generation must be an integer")
+        owner = cls(instance=checkpoint.instance, capacity=checkpoint.capacity)
+        # bounded: at most capacity records are encoded; capacity is kernel-validated.
+        entries: list[dict[str, object]] = []
+        for entry in checkpoint.entries:
+            if len(entries) == checkpoint.capacity:
+                raise errors.WaitCapacityReachedError("retry wait capacity is exhausted", limit=checkpoint.capacity)
+            correlation = entry.intent.correlation
+            key = _key(correlation.operation, "operation")
+            index = owner._operations.setdefault(key, len(owner._operations))
+            owner._values[index] = correlation.operation
+            owner._payloads[correlation.generation] = entry.intent.payload
+            entries.append({"owner": _same(correlation.instance, checkpoint.instance), "operation": index,
+                "generation": str(correlation.generation), "deadline": _instant(entry.intent.deadline, "deadline"),
+                "registered": entry.registered})
+        try:
+            owner._kernel = _native._RetryWaits.restore(json.dumps({"capacity": checkpoint.capacity,
+                "generation": str(checkpoint.generation), "entries": entries}))
+        except _native.NativeFailure as error:
+            _raise(error, {"generation": checkpoint.generation})
+        return owner
 
     def schedule(self, operation: OperationT, deadline: datetime, payload: PayloadT) -> WaitCorrelation[InstanceT, OperationT]:
         """Accept a wait, or replace this operation's wait with a new generation.

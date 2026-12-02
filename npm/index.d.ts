@@ -590,10 +590,11 @@ export class RetryExhausted {
   readonly kind: 'exhausted';
 }
 export type RetrySchedule = RetryAt | RetryExhausted;
+export type RetryOutcome = 'retryable' | 'terminal';
 export interface RetryPolicyOptions {
   readonly delay: FixedDelay | ExponentialBackoff;
-  /** Every attempt, the first included (2..2**32-1). */
-  readonly maxAttempts: number;
+  /** Every attempt, first included (2..2**32-1), or null for indefinite attempts. */
+  readonly maxAttempts: number | null;
   /** A bound on time since the first attempt, or `null` for an explicitly indefinite window. */
   readonly maxElapsed: Duration | null;
 }
@@ -601,9 +602,10 @@ export interface RetryPolicyOptions {
 export class RetryPolicy {
   constructor(options: RetryPolicyOptions);
   readonly delay: FixedDelay | ExponentialBackoff;
-  readonly maxAttempts: number;
+  readonly maxAttempts: number | null;
   readonly maxElapsed: Duration | null;
   schedule(failedAttempts: number, elapsed: Duration): RetrySchedule;
+  scheduleOutcome(outcome: RetryOutcome, failedAttempts: number, elapsed: Duration): RetrySchedule;
 }
 /** The identity a reminder carries back; matching is the kernel's exact instance, operation and generation. */
 export class WaitCorrelation<I extends Identity = Identity, O extends Identity = Identity> {
@@ -618,8 +620,21 @@ export interface WakeIntent<I extends Identity = Identity, O extends Identity = 
   readonly deadline: Date;
   readonly payload: P;
 }
+export interface RetryWaitRecord<I extends Identity = Identity, O extends Identity = Identity, P = unknown> {
+  readonly intent: WakeIntent<I, O, P>;
+  readonly registered: boolean;
+}
+/** Caller-owned checkpoint; payloads are shared; caller reconciles external registrations. */
+export interface RetryWaitSnapshot<I extends Identity = Identity, O extends Identity = Identity, P = unknown> {
+  readonly instance: I;
+  readonly generation: bigint;
+  readonly capacity: number;
+  readonly entries: readonly RetryWaitRecord<I, O, P>[];
+}
 /** Bounded active waits of one instance incarnation, held in its machine data; schedules nothing. */
 export class RetryWaits<I extends Identity = Identity, O extends Identity = Identity, P = unknown> {
+  static restore<I extends Identity, O extends Identity, P>(checkpoint: RetryWaitSnapshot<I, O, P>): RetryWaits<I, O, P>;
+  snapshot(): RetryWaitSnapshot<I, O, P>;
   constructor(options: { readonly instance: I; readonly capacity: number });
   readonly instance: I;
   readonly capacity: number;

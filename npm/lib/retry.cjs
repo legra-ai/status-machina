@@ -14,7 +14,8 @@ const failures = Object.freeze({
   'policy/zero_delay': errors.ZeroDelayError, 'policy/too_few_attempts': errors.TooFewAttemptsError,
   'policy/cap_below_initial': errors.CapBelowInitialError, 'waits/invalid_capacity': errors.InvalidWaitCapacityError,
   'waits/capacity_reached': errors.WaitCapacityReachedError, 'waits/generation_exhausted': errors.WaitGenerationExhaustedError,
-  'range/out_of_range': errors.RetryRangeError });
+  'waits/invalid_correlation': errors.RetryWaitError, 'waits/duplicate_operation': errors.RetryWaitError,
+  'waits/duplicate_generation': errors.RetryWaitError, 'range/out_of_range': errors.RetryRangeError });
 const fieldNames = Object.freeze({ max_attempts: 'maxAttempts', max_elapsed: 'maxElapsed', failed_attempts: 'failedAttempts' });
 function raise(error, values) {
   if (!errors.isNative(error)) throw error;
@@ -141,10 +142,10 @@ class RetryExhausted {
   constructor() { this.kind = 'exhausted'; Object.freeze(this); }
 }
 /**
- * A bounded fixed or capped exponential policy, validated by the kernel.
- * `maxAttempts` counts every attempt. `maxElapsed` is required: a Duration
+ * A fixed or capped exponential policy, validated by the kernel.
+ * `maxAttempts` counts every attempt; `null` explicitly allows indefinite attempts. `maxElapsed` is required: a Duration
  * bounds the time since the first attempt, and `null` explicitly states an
- * indefinite elapsed window (the attempt bound still holds).
+ * indefinite elapsed window.
  */
 class RetryPolicy {
   #native;
@@ -156,7 +157,7 @@ class RetryPolicy {
     else if (delay instanceof ExponentialBackoff) rule = { kind: 'exponential', initial: duration(delay.initial, 'initial'), maximum: duration(delay.maximum, 'maximum') };
     else throw new TypeError('delay must be a FixedDelay or an ExponentialBackoff');
     if (maxElapsed !== null && !(maxElapsed instanceof Duration)) throw new TypeError('maxElapsed must be a Duration or null (indefinite)');
-    const source = { delay: rule, max_attempts: attempts(maxAttempts, 'maxAttempts'), max_elapsed: maxElapsed === null ? null : duration(maxElapsed, 'maxElapsed') };
+    const source = { delay: rule, max_attempts: maxAttempts === null ? null : attempts(maxAttempts, 'maxAttempts'), max_elapsed: maxElapsed === null ? null : duration(maxElapsed, 'maxElapsed') };
     try { this.#native = new native.NativeRetryPolicy(JSON.stringify(source)); }
     catch (error) { raise(error, { maxAttempts, maxElapsed, ...delay }); }
     this.delay = delay; this.maxAttempts = maxAttempts; this.maxElapsed = maxElapsed;
@@ -164,8 +165,11 @@ class RetryPolicy {
     Object.freeze(this);
   }
   /** The kernel decision after `failedAttempts` failures, `elapsed` since the first attempt. */
-  schedule(failedAttempts, elapsed) {
-    const source = { failed_attempts: attempts(failedAttempts, 'failedAttempts'), elapsed: duration(elapsed, 'elapsed') };
+  schedule(failedAttempts, elapsed) { return this.scheduleOutcome('retryable', failedAttempts, elapsed); }
+  /** Evaluate an explicitly classified external outcome; terminal never retries. */
+  scheduleOutcome(outcome, failedAttempts, elapsed) {
+    if (!['retryable', 'terminal'].includes(outcome)) throw new TypeError('outcome must be retryable or terminal');
+    const source = { outcome, failed_attempts: attempts(failedAttempts, 'failedAttempts'), elapsed: duration(elapsed, 'elapsed') };
     let result;
     try { result = JSON.parse(this.#native.schedule(JSON.stringify(source))); }
     catch (error) { raise(error, { failedAttempts, elapsed }); }
@@ -224,6 +228,34 @@ class RetryWaits {
   }
   get instance() { return this.#instance; }
   get capacity() { return this.#capacity; }
+  /** Export bounded caller-owned state, sharing payloads without copying. */
+  snapshot() {
+    const state = JSON.parse(this.#native.snapshot());
+    return Object.freeze({ instance: this.#instance, capacity: this.#capacity, generation: BigInt(state.generation),
+      entries: Object.freeze(state.entries.map(entry => Object.freeze({ intent: this.#intent(entry), registered: entry.registered }))) });
+  }
+  /** Check complete state atomically; caller reconciles external registrations. */
+  static restore(checkpoint) {
+    options(checkpoint, ['instance', 'capacity', 'generation', 'entries'], ['instance', 'capacity', 'generation', 'entries'], 'RetryWaitSnapshot');
+    if (typeof checkpoint.generation !== 'bigint') throw new TypeError('generation must be a BigInt');
+    const owner = new RetryWaits({ instance: checkpoint.instance, capacity: checkpoint.capacity });
+    // bounded: no more than the kernel-validated capacity records are encoded.
+    const entries = [];
+    for (const entry of checkpoint.entries) {
+      if (entries.length === checkpoint.capacity) throw new errors.WaitCapacityReachedError('retry wait capacity is exhausted', { limit: checkpoint.capacity });
+      const correlation = entry.intent.correlation;
+      if (!(correlation instanceof WaitCorrelation)) throw new TypeError('correlation must be a WaitCorrelation');
+      let index = owner.#operations.get(correlation.operation);
+      if (index === undefined) { index = owner.#operations.size; owner.#operations.set(correlation.operation, index); }
+      owner.#values.set(index, correlation.operation);
+      owner.#payloads.set(correlation.generation.toString(), entry.intent.payload);
+      entries.push({ owner: same(correlation.instance, checkpoint.instance), operation: index,
+        generation: correlation.generation.toString(), deadline: instant(entry.intent.deadline, 'deadline'), registered: entry.registered });
+    }
+    try { owner.#native = native.NativeRetryWaits.restore(JSON.stringify({ capacity: checkpoint.capacity, generation: checkpoint.generation.toString(), entries })); }
+    catch (error) { raise(error, { generation: checkpoint.generation }); }
+    return owner;
+  }
   /**
    * Accept a wait, or replace this operation's wait with a new generation.
    * Throws WaitCapacityReachedError before any change when every slot is

@@ -169,3 +169,57 @@ fn capacity_is_explicit_and_reached_capacity_changes_nothing() {
     assert!(waits.cancel(Some(0)).is_some());
     assert!(waits.get(Some(0)).is_none());
 }
+
+#[test]
+fn indefinite_policy_respects_an_explicit_terminal_outcome() {
+    let policy = Policy::parse(&format!(
+        r#"{{"delay":{{"kind":"fixed","delay":{}}},"max_attempts":null,"max_elapsed":null}}"#,
+        duration("10800")
+    ))
+    .unwrap();
+    assert_eq!(
+        schedule(&policy, "4294967295", "0"),
+        r#"{"kind":"at","delay":{"seconds":"10800","nanoseconds":0}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(
+            &policy
+                .schedule(&format!(
+                    r#"{{"outcome":"terminal","failed_attempts":"1","elapsed":{}}}"#,
+                    duration("0")
+                ))
+                .unwrap()
+        )
+        .unwrap(),
+        r#"{"kind":"exhausted"}"#
+    );
+}
+
+#[test]
+fn native_checkpoint_retains_registration_and_empty_generation() {
+    let mut waits = Waits::try_new(Some(2)).unwrap();
+    waits
+        .schedule(r#"{"operation":0,"deadline":{"seconds":"10","nanoseconds":0}}"#)
+        .unwrap();
+    waits
+        .mark_registered(r#"{"correlation":{"owner":true,"operation":0,"generation":"1"}}"#)
+        .unwrap();
+    let checkpoint = serde_json::to_string(&waits.snapshot()).unwrap();
+    let mut restored = Waits::restore(&checkpoint).unwrap();
+    assert!(restored.pending().is_empty());
+    assert!(restored.get(Some(0)).is_some());
+    restored.cancel(Some(0));
+    let empty = serde_json::to_string(&restored.snapshot()).unwrap();
+    let mut empty = Waits::restore(&empty).unwrap();
+    assert_eq!(
+        empty
+            .schedule(r#"{"operation":0,"deadline":{"seconds":"20","nanoseconds":0}}"#)
+            .unwrap(),
+        "2"
+    );
+    let foreign = checkpoint.replace(r#""owner":true"#, r#""owner":false"#);
+    assert_eq!(
+        reason(Waits::restore(&foreign).unwrap_err()),
+        ("waits", "invalid_correlation", None)
+    );
+}

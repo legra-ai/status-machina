@@ -43,6 +43,9 @@ impl Failure {
             RetryWaitError::InvalidCapacity => "invalid_capacity",
             RetryWaitError::CapacityReached => "capacity_reached",
             RetryWaitError::GenerationExhausted => "generation_exhausted",
+            RetryWaitError::InvalidCorrelation => "invalid_correlation",
+            RetryWaitError::DuplicateOperation => "duplicate_operation",
+            RetryWaitError::DuplicateGeneration => "duplicate_generation",
         };
         let mut failure = Self::new("waits", reason, error);
         failure.limit = capacity;

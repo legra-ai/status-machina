@@ -178,11 +178,14 @@ pub use record::{
     TransitionDefinitionRecord,
 };
 pub use retry::{
+    RetryOutcome,
     RetryPolicy,
     RetryPolicyBuildError,
     RetryPolicyBuilder,
     RetrySchedule,
     RetryWaitError,
+    RetryWaitRecord,
+    RetryWaitSnapshot,
     RetryWaits,
     RetryWaitsBuilder,
     WaitCorrelation,
