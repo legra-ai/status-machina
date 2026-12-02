@@ -173,3 +173,75 @@ fn self_transitions_and_terminal_states_are_not_lost_from_diagrams() {
         .unwrap();
     assert!(machine.diagram(&too_small).is_err());
 }
+
+fn changed_target(target: &str) -> MachineDefinition<(), (), ()> {
+    let mut builder = MachineDefinition::builder(MachineId::try_new("edge-change").unwrap())
+        .initial(StateId::try_new("start").unwrap());
+    for state in ["start", "left", "right"] {
+        builder = builder
+            .state(StateDefinition::builder(StateId::try_new(state).unwrap()).build())
+            .unwrap();
+    }
+    // Both destinations remain reachable independently of the edge under test.
+    for (id, destination) in [
+        ("left-route", "left"),
+        ("right-route", "right"),
+        ("changed", target),
+    ] {
+        builder = builder
+            .transition(
+                Transition::builder(TransitionId::try_new(id).unwrap())
+                    .from(StateId::try_new("start").unwrap())
+                    .on(EventId::try_new(id).unwrap())
+                    .to(StateId::try_new(destination).unwrap())
+                    .build()
+                    .unwrap(),
+            )
+            .unwrap();
+    }
+    builder.build().unwrap()
+}
+
+#[test]
+fn changing_one_edge_changes_structural_inspection_and_generated_diagram() {
+    let limits = InspectionLimits::builder()
+        .max_entries(6)
+        .max_output_bytes(2048)
+        .build()
+        .unwrap();
+    let before = changed_target("left");
+    let after = changed_target("right");
+    let old_report = before.structural_coverage(&limits).unwrap();
+    let new_report = after.structural_coverage(&limits).unwrap();
+    assert_eq!(old_report.transitions(), new_report.transitions());
+    assert_ne!(old_report, new_report);
+    for (state, old_incoming, new_incoming) in [("left", 2, 1), ("right", 1, 2)] {
+        assert_eq!(
+            old_report
+                .states()
+                .iter()
+                .find(|s| s.id().as_str() == state)
+                .unwrap()
+                .incoming(),
+            old_incoming
+        );
+        assert_eq!(
+            new_report
+                .states()
+                .iter()
+                .find(|s| s.id().as_str() == state)
+                .unwrap()
+                .incoming(),
+            new_incoming
+        );
+    }
+    let old_diagram = before.diagram(&limits).unwrap();
+    let new_diagram = after.diagram(&limits).unwrap();
+    assert_ne!(old_diagram, new_diagram);
+    assert!(old_diagram.contains("s2 --> s0 : changed / changed"));
+    assert!(new_diagram.contains("s2 --> s1 : changed / changed"));
+    assert_eq!(
+        old_diagram.replace("s2 --> s0 : changed", "s2 --> s1 : changed"),
+        new_diagram
+    );
+}
