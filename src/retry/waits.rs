@@ -2,18 +2,17 @@
 
 use std::time::SystemTime;
 
+mod snapshot;
 mod types;
+pub use snapshot::{
+    RetryWaitRecord,
+    RetryWaitSnapshot,
+};
 pub use types::{
     RetryWaitError,
     WaitCorrelation,
     WakeIntent,
 };
-
-#[derive(Clone, Debug)]
-struct Entry<P, I: crate::MachineIds = crate::DefaultIds> {
-    intent: WakeIntent<P, I>,
-    registered: bool,
-}
 
 /// Bounded active waits and pending registration intents for one instance.
 ///
@@ -25,9 +24,10 @@ struct Entry<P, I: crate::MachineIds = crate::DefaultIds> {
 /// `pending`.
 ///
 /// Keep this owner value for the lifetime of its instance. Cancel/consume
-/// retain the generation counter; replacing the owner requires a fresh instance
-/// ID. The number of entries is bounded, while payload size and clone cost
-/// remain the caller's responsibility. This value performs no I/O or
+/// retain the generation counter. Restore exported state with
+/// [`Self::restore`]; starting a replacement without that state requires a
+/// fresh instance ID. The number of entries is bounded, while payload size and
+/// clone cost remain the caller's responsibility. This value performs no I/O or
 /// scheduling.
 #[derive(Clone, Debug)]
 pub struct RetryWaits<P, I: crate::MachineIds = crate::DefaultIds> {
@@ -35,7 +35,7 @@ pub struct RetryWaits<P, I: crate::MachineIds = crate::DefaultIds> {
     generation: u64,
     capacity: usize,
     // bounded: builder requires capacity in 1..=4096; schedule enforces it.
-    entries: Vec<Entry<P, I>>,
+    entries: Vec<RetryWaitRecord<P, I>>,
 }
 
 impl<P, I: crate::MachineIds> RetryWaits<P, I> {
@@ -74,7 +74,7 @@ impl<P, I: crate::MachineIds> RetryWaits<P, I> {
             operation,
             generation,
         };
-        let entry = Entry {
+        let entry = RetryWaitRecord {
             intent: WakeIntent {
                 correlation: correlation.clone(),
                 deadline,

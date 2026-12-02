@@ -92,8 +92,8 @@ fn now(value: Option<InstantValue>) -> Result<std::time::SystemTime, Failure> {
 /// One instance's bounded kernel wait set.
 #[derive(Clone, Debug)]
 pub struct Waits {
-    waits: RetryWaits<(), RetryIds>,
-    capacity: Option<usize>,
+    pub(super) waits: RetryWaits<(), RetryIds>,
+    pub(super) capacity: Option<usize>,
 }
 impl Waits {
     /// Build through `RetryWaits::builder`; `None` is a capacity the native

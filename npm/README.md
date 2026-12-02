@@ -366,12 +366,14 @@ attempts: 3
   rounded up to the millisecond so a deadline is never early.
 - `new RetryPolicy({ delay, maxAttempts, maxElapsed })` takes a `FixedDelay` or
   an `ExponentialBackoff({ initial, maximum })`. `maxAttempts` counts every
-  attempt, the first included. `maxElapsed` is required: a `Duration` bounds the
+  attempt, the first included; `null` explicitly removes the attempt limit.
+  `maxElapsed` is required: a `Duration` bounds the
   time since the first attempt, and `null` explicitly states an indefinite
-  window; the attempt bound still holds. `schedule(failedAttempts, elapsed)`
+  elapsed window. `schedule(failedAttempts, elapsed)`
   returns a `RetryAt` (`delay`) or a `RetryExhausted`, discriminated by `kind`.
   Doubling saturates at the cap, and an elapsed sum beyond `Duration.MAX`
-  exhausts.
+  exhausts. `scheduleOutcome('terminal', failures, elapsed)` never retries;
+  `'retryable'` evaluates the same policy as `schedule` on a classified failure.
 - `new RetryWaits({ instance, capacity })` (1..4096) is ordinary machine data.
   Schedule and consume from candidate actions, so a refused transition keeps the
   accepted waits; a `WaitCapacityReachedError` thrown by `schedule` refuses the
@@ -388,6 +390,19 @@ attempts: 3
   Generations are never reused. A correlation is a value: rebuild it with
   `new WaitCorrelation({ instance, operation, generation })` after a round trip
   through a scheduler.
+
+`waits.snapshot()` exports a readonly `RetryWaitSnapshot` with bounded
+`RetryWaitRecord` entries (`intent`, `registered`), instance, capacity and last
+generation even when empty. `RetryWaits.restore(checkpoint)` validates the entire
+set before returning an owner. Payloads are shared without cloning; callers
+choose an encoding preserving BigInts, Dates, correlation classes and identity
+semantics. Keep a single authoritative owner for an instance. Restoring never
+replays effects/callbacks or registers timers: the caller reconciles external
+registrations. Starting without saved state needs a fresh instance identity.
+
+Malformed checkpoint correlations, duplicate operations and duplicate
+generations throw `RetryWaitError` with `invalid_correlation`,
+`duplicate_operation` or `duplicate_generation` in `context.reason`.
 
 Errors are `RetryError` subclasses carrying the kernel `reason` in `context`:
 `RetryPolicyError` (`ZeroDelayError`, `TooFewAttemptsError`,

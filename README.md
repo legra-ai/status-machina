@@ -177,7 +177,9 @@ Validation runs no callbacks. See the compiled
   and callback runtimes remain the caller's responsibility. Scenario replay
   checks supplied finite traces, not every possible execution.
 - Definitions contain executable Rust callbacks. There is no portable
-  definition serialization, RDF/DSL reader, or durable instance restoration.
+  definition serialization or RDF/DSL reader. Checked instance and wait restore
+  accept caller-owned state; encoding, durable storage and scheduling remain
+  caller responsibilities. See [retry checkpoints](docs/retry-checkpoints.md).
 - The direct dependencies are `thiserror` and `uuid`.
 
 ## Design terminology

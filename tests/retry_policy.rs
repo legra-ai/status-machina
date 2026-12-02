@@ -100,3 +100,81 @@ fn exponential_retry_preserves_the_full_duration_range() {
         RetrySchedule::At(Duration::MAX)
     );
 }
+
+#[test]
+fn indefinite_retry_preserves_caps_without_clamping_the_attempt_counter() {
+    let policy = RetryPolicy::builder()
+        .exponential_backoff(Duration::from_secs(10), Duration::from_secs(3 * 60 * 60))
+        .indefinite_attempts()
+        .build()
+        .unwrap();
+    assert_eq!(
+        policy.schedule(u32::MAX, Duration::MAX),
+        RetrySchedule::At(Duration::from_secs(3 * 60 * 60))
+    );
+    assert_eq!(policy.schedule(0, Duration::ZERO), RetrySchedule::Exhausted);
+}
+
+#[test]
+fn terminal_outcomes_never_request_a_retry() {
+    let policy = RetryPolicy::builder()
+        .fixed_delay(Duration::from_secs(10))
+        .indefinite_attempts()
+        .build()
+        .unwrap();
+    assert_eq!(
+        policy.schedule_outcome(status_machina::RetryOutcome::Terminal, 1, Duration::ZERO),
+        RetrySchedule::Exhausted
+    );
+    assert_eq!(
+        policy.schedule_outcome(status_machina::RetryOutcome::Retryable, 1, Duration::ZERO),
+        RetrySchedule::At(Duration::from_secs(10))
+    );
+}
+
+#[test]
+fn indefinite_attempts_still_obey_supplied_elapsed_window_and_overflow() {
+    let policy = RetryPolicy::builder()
+        .fixed_delay(Duration::from_secs(10))
+        .indefinite_attempts()
+        .max_elapsed(Duration::MAX)
+        .build()
+        .unwrap();
+    assert_eq!(
+        policy.schedule(u32::MAX, Duration::MAX),
+        RetrySchedule::Exhausted
+    );
+    assert_eq!(
+        policy.schedule(1, Duration::MAX - Duration::from_secs(10)),
+        RetrySchedule::At(Duration::from_secs(10))
+    );
+}
+
+#[test]
+fn attempt_configuration_is_explicit_and_validated() {
+    for attempts in [0, 1] {
+        assert_eq!(
+            RetryPolicy::builder()
+                .fixed_delay(Duration::from_secs(1))
+                .max_attempts(attempts)
+                .build()
+                .unwrap_err(),
+            RetryPolicyBuildError::TooFewAttempts
+        );
+    }
+    assert_eq!(
+        RetryPolicy::builder()
+            .fixed_delay(Duration::from_secs(1))
+            .build()
+            .unwrap_err(),
+        RetryPolicyBuildError::TooFewAttempts
+    );
+    assert_eq!(
+        RetryPolicy::builder()
+            .exponential_backoff(Duration::from_secs(2), Duration::from_secs(1))
+            .indefinite_attempts()
+            .build()
+            .unwrap_err(),
+        RetryPolicyBuildError::CapBelowInitial
+    );
+}

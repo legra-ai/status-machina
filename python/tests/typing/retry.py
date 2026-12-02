@@ -11,6 +11,7 @@ from status_machina import (
     RetryPolicy,
     RetrySchedule,
     RetryWaits,
+    RetryWaitSnapshot,
     WaitCorrelation,
     WakeIntent,
 )
@@ -46,3 +47,10 @@ waits.schedule("fetch", now, 7)  # type: ignore[arg-type]
 waits.consume((("order-1", Op.FETCH, 1)), now)  # type: ignore[arg-type]
 waits.is_due(correlation, 0)  # type: ignore[arg-type]
 RetryWaits(instance="order-1")  # type: ignore[call-arg]
+
+indefinite = RetryPolicy(delay=FixedDelay(timedelta(seconds=10)), max_attempts=None, max_elapsed=None)
+assert_type(indefinite.schedule_outcome("terminal", 1, timedelta()), RetrySchedule)
+checkpoint = waits.snapshot()
+assert_type(checkpoint, RetryWaitSnapshot[str, Op, int])
+assert_type(RetryWaits.restore(checkpoint), RetryWaits[str, Op, int])
+policy.schedule_outcome("unknown", 1, timedelta())  # type: ignore[arg-type]

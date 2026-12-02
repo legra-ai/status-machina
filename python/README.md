@@ -358,11 +358,14 @@ attempts: 3
 
 - `RetryPolicy(delay=..., max_attempts=..., max_elapsed=...)` takes a
   `FixedDelay(delay)` or an `ExponentialBackoff(initial, maximum)`.
-  `max_attempts` counts every attempt, the first included. `max_elapsed` is
+  `max_attempts` counts every attempt, the first included; `None` explicitly
+  removes the attempt limit. `max_elapsed` is
   required: a `timedelta` bounds the time since the first attempt, and `None`
-  explicitly states an indefinite window; the attempt bound still holds.
+  explicitly states an indefinite elapsed window.
   `schedule(failed_attempts, elapsed)` returns `RetryAt(delay)` or
   `RetryExhausted()` (discriminated by `kind`). Doubling saturates at the cap.
+  `schedule_outcome("terminal", failures, elapsed)` never retries; `"retryable"`
+  evaluates the same policy as `schedule` on an already classified failure.
 - `RetryWaits(instance=..., capacity=...)` (1..4096) is ordinary machine data.
   Schedule and consume from candidate actions, so a refused transition keeps
   the accepted waits; a `WaitCapacityReachedError` raised by `schedule` refuses
@@ -377,6 +380,20 @@ attempts: 3
   so it never counts as an attempt. Generations are never reused. A correlation
   is a value: rebuild it after a round trip through a scheduler.
   `WakeIntent.payload` is the caller-owned value given to `schedule`.
+
+`waits.snapshot()` exports a frozen `RetryWaitSnapshot` containing bounded
+`RetryWaitRecord(intent, registered)` entries, the instance, capacity and last
+generation even when empty. `RetryWaits.restore(checkpoint)` validates the entire
+set before returning an owner. Snapshot payloads are shared without cloning;
+the caller selects encoding/storage and retains a single authoritative owner.
+The snapshot can be pickled when its identities and payloads support pickle.
+Live wait owners cannot. Restoring never replays callbacks/effects or registers
+a timer; the caller reconciles external scheduler registrations. A fresh owner
+without its saved state needs a fresh instance identity to reject old reminders.
+
+Malformed checkpoint correlations, duplicate operations and duplicate
+generations raise `RetryWaitError` with `invalid_correlation`,
+`duplicate_operation` or `duplicate_generation` in `context.reason`.
 
 Errors are `RetryError` subclasses carrying the kernel `reason`:
 `RetryPolicyError` (`ZeroDelayError`, `TooFewAttemptsError`,

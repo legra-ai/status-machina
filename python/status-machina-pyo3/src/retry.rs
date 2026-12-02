@@ -57,6 +57,15 @@ impl NativeRetryWaits {
             waits: Mutex::new(lock(py, &self.waits)?.clone()),
         })
     }
+    #[staticmethod]
+    fn restore(source: &str) -> PyResult<Self> {
+        Ok(Self {
+            waits: Mutex::new(Waits::restore(source).map_err(failure)?),
+        })
+    }
+    fn snapshot(&self, py: Python<'_>) -> PyResult<String> {
+        Ok(encode(&lock(py, &self.waits)?.snapshot()))
+    }
     fn schedule(&self, py: Python<'_>, source: &str) -> PyResult<String> {
         lock(py, &self.waits)?.schedule(source).map_err(failure)
     }

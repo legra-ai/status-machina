@@ -10,11 +10,16 @@
 mod failure;
 mod ids;
 mod policy;
+mod snapshot;
 mod time;
 mod waits;
 
 pub use failure::Failure;
 pub use policy::Policy;
+pub use snapshot::{
+    Snapshot,
+    WaitRecord,
+};
 pub use time::{
     DurationValue,
     InstantValue,
