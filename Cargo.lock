@@ -381,9 +381,9 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "rhusky"
-version = "2.0.12"
+version = "2.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e59fa3a531c2d63f44b27b9e58f2f68fb3f12cc97ab7638324d6e7f9a10e91c7"
+checksum = "fde3d1b47010e0fe5743f2f6b79094352327eef03c3ff32c550e6a41a58cff91"
 dependencies = [
  "async-fs-io",
  "tokio",
@@ -458,7 +458,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "status-machina"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "rhusky",
  "thiserror",
@@ -467,7 +467,7 @@ dependencies = [
 
 [[package]]
 name = "status-machina-bridge"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "serde",
  "serde_json",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "status-machina-napi"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "napi",
  "napi-build",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "status-machina-pyo3"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "pyo3",
  "pyo3-build-config",
