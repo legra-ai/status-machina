@@ -51,6 +51,8 @@ def violations(text):
         errors.append("documentation must use the pinned shared publisher")
     if not re.search(r"(?m)^\s+needs:[ \t]*(publication-contract|\[publication-contract\])[ \t]*$", documentation):
         errors.append("documentation must depend on the caller contract")
+    if not re.search(r'(?m)^\s+source:[ \t]*["\']?\.["\']?[ \t]*$', documentation):
+        errors.append("documentation must collect the repository's tutorial pages")
     if not re.search(r"(?m)^\s+deploy:[ \t]*true[ \t]*$", documentation):
         errors.append("public Pages deployment must be enabled")
     permission_match = re.search(r"(?m)^( +)permissions:[ \t]*$", documentation)
@@ -76,6 +78,9 @@ class PublicationContract(unittest.TestCase):
 
     def test_repository_uses_shared_public_pages_publisher(self):
         self.assertEqual(violations(self.workflow), [])
+
+    def test_readme_only_publication_is_rejected(self):
+        self.assertTrue(violations(self.workflow.replace('source: "."', 'source: "README.md"')))
 
     def test_build_only_caller_is_rejected(self):
         self.assertTrue(violations(self.workflow.replace("deploy: true", "deploy: false")))
