@@ -1,6 +1,8 @@
 # Executable state-machine tutorials
 
-Run these from the repository root. Both examples use enum state/event identities,
+The pages below show the same Rust code used by the crate documentation. Code
+is displayed here; it does not run in the browser. Run the examples and tests
+locally from the repository root. Both examples use enum state/event identities,
 caller-owned instance IDs and explicit data/fact types. Labels are only diagram
 presentation, never identifier conversion.
 
@@ -8,6 +10,10 @@ presentation, never identifier conversion.
 | --- | --- | --- |
 | `cargo run --example typed_order` | A stock guard refuses without mutation; acceptance returns confirmation work and an invoice output, without executing either. A destination invariant also prevents zero-quantity acceptance. | [runner](../../examples/typed_order.rs), [definition](../../examples/tutorials/order.rs) |
 | `cargo run --example checkout` | One declared route connects separate order and invoice instances. Explicit propagation budgets permit two transitions; the caller receives both effects after releasing exclusive bindings. | [runner](../../examples/checkout.rs), [composition](../../examples/tutorials/checkout.rs) |
+
+Read the [introduction](introduction.md), follow the [guarded order](order.md),
+and then the [composed checkout](composition.md). The [tutorial state diagrams](diagrams.md)
+show their transitions.
 
 ## Guarded order
 
@@ -30,8 +36,8 @@ accepted transitions survive later failure, and step/intent limits return
 unprocessed deliveries. No callback performs I/O; the caller executes returned
 work after dropping the exclusive binding.
 
-The [Mermaid versions](diagrams.md) render directly on GitHub. The same SVGs and
-explanations appear in the crate's Rustdoc landing page after its next release.
+The [Mermaid versions](diagrams.md) render as state diagrams in this site.
+The same tutorial code and SVGs appear in the crate's Rustdoc landing page.
 The [shared domain types](../../examples/tutorials/model.rs) demonstrate
 `MachineIds`, explicit `CandidateData` isolation and separate diagram labels.
 

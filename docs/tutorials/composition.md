@@ -1,3 +1,9 @@
+# Composed checkout: two independent owners
+
+The second tutorial connects the order's `InvoiceRequested` output to an invoice
+instance. The invoice has its own data (`u64`), definition, state and revision;
+its validated graph is shown below.
+
 The order does not invoke the invoice from inside a transition. The caller
 registers both actual instances and declares one [`Route`]: the order's
 `InvoiceRequested` output becomes the invoice's `InvoiceRequested` input.

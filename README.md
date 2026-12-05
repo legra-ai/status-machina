@@ -259,7 +259,7 @@ is added to the generic crate.
 
 ## Generated diagram examples
 
-[View generated Mermaid diagrams on GitHub](docs/diagrams.md): the EKGF execution
+[View generated state diagrams](docs/diagrams.md): the EKGF execution
 lifecycle and a retry/completion example with guards and dispositions. The page includes a regeneration command, and a
 regression test keeps its Mermaid blocks synchronized with the definitions.
 
@@ -279,8 +279,8 @@ effects. This adds no background executor, persistence or clocks.
 
 The [tutorial guide](docs/tutorials/README.md) explains guarded enum-based orders,
 caller-owned effects and explicitly composed checkout/invoice machines. Run
-`cargo run --example typed_order` or `cargo run --example checkout`. The generated
-diagrams also appear inline on the Rustdoc landing page with the next release.
+`cargo run --example typed_order` or `cargo run --example checkout`. The tutorial pages display code statically; run it locally with Cargo. The
+generated diagrams also appear inline on the Rustdoc landing page.
 
 ## Pre-production release policy
 
