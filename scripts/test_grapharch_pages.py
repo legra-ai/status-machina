@@ -83,7 +83,7 @@ class PublicationContract(unittest.TestCase):
         for name, title in [("order", "Guarded order"),
                             ("composition", "Composed checkout: two independent owners")]:
             text = (ROOT / "docs/tutorials" / f"{name}.md").read_text(encoding="utf-8")
-            self.assertEqual(text.splitlines()[0], f"## {title}")
+            self.assertEqual(text.splitlines()[0], f"# {title}")
             self.assertFalse(text.startswith("---"), "Rustdoc includes must remain Markdown")
 
     def test_readme_only_publication_is_rejected(self):

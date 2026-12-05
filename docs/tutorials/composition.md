@@ -1,4 +1,4 @@
-## Composed checkout: two independent owners
+# Composed checkout: two independent owners
 
 The second tutorial connects the order's `InvoiceRequested` output to an invoice
 instance. The invoice has its own data (`u64`), definition, state and revision;

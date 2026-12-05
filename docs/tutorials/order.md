@@ -1,4 +1,4 @@
-## Guarded order
+# Guarded order
 
 The order begins in **Draft**. `Submit` is enabled only when the caller's
 `Facts::stock_available` observation is true. A refused submission leaves its
