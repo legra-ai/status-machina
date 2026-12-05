@@ -79,6 +79,13 @@ class PublicationContract(unittest.TestCase):
     def test_repository_uses_shared_public_pages_publisher(self):
         self.assertEqual(violations(self.workflow), [])
 
+    def test_standalone_tutorial_pages_have_their_own_headings(self):
+        for name, title in [("order", "Guarded order"),
+                            ("composition", "Composed checkout: two independent owners")]:
+            text = (ROOT / "docs/tutorials" / f"{name}.md").read_text(encoding="utf-8")
+            self.assertEqual(text.splitlines()[0], f"## {title}")
+            self.assertFalse(text.startswith("---"), "Rustdoc includes must remain Markdown")
+
     def test_readme_only_publication_is_rejected(self):
         self.assertTrue(violations(self.workflow.replace('source: "."', 'source: "README.md"')))
 

@@ -1,3 +1,5 @@
+## Guarded order
+
 The order begins in **Draft**. `Submit` is enabled only when the caller's
 `Facts::stock_available` observation is true. A refused submission leaves its
 state, data and revision unchanged. Once selected, the transition copies the
@@ -28,9 +30,3 @@ requiring the request to implement `Clone`.
 contains only scalar fields, so copying is isolated; copying an `Arc<Mutex<_>>`
 would not satisfy that contract. Payload size and callback cost remain bounded
 caller responsibilities. Callbacks must not perform external effects.
-
-## Composed checkout: two independent owners
-
-The second tutorial connects the order's `InvoiceRequested` output to an invoice
-instance. The invoice has its own data (`u64`), definition, state and revision;
-its validated graph is shown below.
