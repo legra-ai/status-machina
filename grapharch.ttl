@@ -1,0 +1,39 @@
+@prefix ga: <https://ekgf.org/ontology/grapharch#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<urn:status-machina:site> a ga:SiteOverlay ;
+    ga:excludeSourcePath "EXTRACTION.md", "docs/bindings-design.md" ;
+    ga:navigation <urn:status-machina:guides> .
+
+<urn:status-machina:guides> a ga:Navigation ;
+    dct:title "Status Machina guides" ;
+    ga:navigationRegion "sidebar" ;
+    ga:navigationEntry <urn:status-machina:home>, <urn:status-machina:tutorials>,
+        <urn:status-machina:introduction>, <urn:status-machina:order>,
+        <urn:status-machina:composition>, <urn:status-machina:tutorial-diagrams>,
+        <urn:status-machina:diagrams>, <urn:status-machina:checkpoints>,
+        <urn:status-machina:python>, <urn:status-machina:node> .
+<urn:status-machina:home> a ga:NavigationEntry ; ga:order 1 ;
+    dct:title "Status Machina" ; ga:sourcePath "README.md" .
+<urn:status-machina:tutorials> a ga:NavigationEntry ; ga:order 2 ;
+    dct:title "Executable tutorials" ; ga:sourcePath "docs/tutorials/README.md" .
+<urn:status-machina:introduction> a ga:NavigationEntry ; ga:order 1 ;
+    ga:parentEntry <urn:status-machina:tutorials> ;
+    dct:title "Introduction" ; ga:sourcePath "docs/tutorials/introduction.md" .
+<urn:status-machina:order> a ga:NavigationEntry ; ga:order 2 ;
+    ga:parentEntry <urn:status-machina:tutorials> ;
+    dct:title "Guarded order" ; ga:sourcePath "docs/tutorials/order.md" .
+<urn:status-machina:composition> a ga:NavigationEntry ; ga:order 3 ;
+    ga:parentEntry <urn:status-machina:tutorials> ;
+    dct:title "Composed checkout" ; ga:sourcePath "docs/tutorials/composition.md" .
+<urn:status-machina:tutorial-diagrams> a ga:NavigationEntry ; ga:order 4 ;
+    ga:parentEntry <urn:status-machina:tutorials> ;
+    dct:title "Tutorial state diagrams" ; ga:sourcePath "docs/tutorials/diagrams.md" .
+<urn:status-machina:diagrams> a ga:NavigationEntry ; ga:order 3 ;
+    dct:title "Generated state diagrams" ; ga:sourcePath "docs/diagrams.md" .
+<urn:status-machina:checkpoints> a ga:NavigationEntry ; ga:order 4 ;
+    dct:title "Retry checkpoints" ; ga:sourcePath "docs/retry-checkpoints.md" .
+<urn:status-machina:python> a ga:NavigationEntry ; ga:order 5 ;
+    dct:title "Python binding" ; ga:sourcePath "python/README.md" .
+<urn:status-machina:node> a ga:NavigationEntry ; ga:order 6 ;
+    dct:title "Node.js binding" ; ga:sourcePath "npm/README.md" .
