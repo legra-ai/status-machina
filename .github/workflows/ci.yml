@@ -30,7 +30,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: legra-ai/github-actions/.github/workflows/cargo-maintenance.yml@3aed29f99e7a6a15dc066ab07ee293b64c65237e
+    uses: legra-ai/github-actions/.github/workflows/cargo-maintenance.yml@c6e9b6fd91f24484f2b0fbb7f6b9ae6fb8b3dea8
     with:
       breaking-change-bump: minor
       crate-name: status-machina
@@ -696,14 +696,14 @@ jobs:
           " || exit 1
           npm publish "./$NPM_ARCHIVE" --provenance --access public --ignore-scripts
       - name: Verify crates.io publication
-        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@3aed29f99e7a6a15dc066ab07ee293b64c65237e
+        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@c6e9b6fd91f24484f2b0fbb7f6b9ae6fb8b3dea8
         with:
           registry: crates
           package: status-machina
           version: ${{ needs.ci.outputs.version }}
           revision: ${{ needs.ci.outputs.revision }}
       - name: Verify npm publication
-        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@3aed29f99e7a6a15dc066ab07ee293b64c65237e
+        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@c6e9b6fd91f24484f2b0fbb7f6b9ae6fb8b3dea8
         with:
           registry: npm
           package: '@legra-ai/status-machina'
@@ -714,7 +714,7 @@ jobs:
           # version alone verifies, polled for up to the action's maximum.
           timeout: '600'
       - name: Verify PyPI wheels publication
-        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@3aed29f99e7a6a15dc066ab07ee293b64c65237e
+        uses: legra-ai/github-actions/.github/actions/verify-registry-publication@c6e9b6fd91f24484f2b0fbb7f6b9ae6fb8b3dea8
         with:
           registry: pypi
           package: status-machina
