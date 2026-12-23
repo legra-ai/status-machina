@@ -17,11 +17,11 @@ const Shipment = Object.freeze({ Idle: Symbol('idle'), Shipping: Symbol('shippin
 const Ship = Symbol('ship');
 const Ready = Symbol('ready');
 class Payment { constructor(order, amount) { this.order = order; this.amount = amount; } }
-const orders = new Definition({ id: 'orders', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid }],
+const orders = new Definition({ id: 'orders', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid, terminal: true }],
   transitions: [{ id: 'pay', source: Order.Open, event: Pay, target: Order.Paid, outputs: [
     { kind: Paid, describe: (data, payload) => payload }, { kind: Audited, describe: (data, payload) => payload.order }] }],
   inputSnapshot: value => value });
-const shipping = new Definition({ id: 'shipping', initial: Shipment.Idle, states: [{ id: Shipment.Idle }, { id: Shipment.Shipping }],
+const shipping = new Definition({ id: 'shipping', initial: Shipment.Idle, states: [{ id: Shipment.Idle }, { id: Shipment.Shipping, terminal: true }],
   transitions: [{ id: 'ship', source: Shipment.Idle, event: Ship, target: Shipment.Shipping,
     actions: [{ id: 'count', apply: (data, payload, facts) => { if (facts === 'fail') throw new RangeError('carrier offline'); data.shipped += 1; } }],
     effects: [{ id: 'label', describe: (data, payload) => ['label', payload] }] }],
@@ -199,7 +199,7 @@ test('binding is exclusive, complete and unaliased', () => {
 
 test('reentrant propagation fails the step without acceptance', () => {
   const holder = {};
-  const looping = new Definition({ id: 'loop', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid }],
+  const looping = new Definition({ id: 'loop', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid, terminal: true }],
     transitions: [{ id: 'pay', source: Order.Open, event: Pay, target: Order.Paid,
       actions: [{ id: 'reenter', apply: () => { holder.bound.propagate([], { limits }); } }] }] });
   const machine = looping.instantiate({ id: 'loop', data: {} });

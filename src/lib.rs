@@ -10,6 +10,11 @@
     include_str!("../docs/tutorials/composition.md"),
 )]
 
+/// Compiles every Rust example in the crate README as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
 mod action;
 mod behavior;
 mod candidate_data;

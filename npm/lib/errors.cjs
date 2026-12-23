@@ -38,6 +38,8 @@ class UnknownStateError extends DefinitionError {}
 class DuplicateIdentifierError extends DefinitionError {}
 class UnreachableStateError extends DefinitionError {}
 class TerminalTransitionError extends DefinitionError {}
+/** No transition leaves `context.states` (native states, declaration order), yet none is terminal. */
+class DeadEndStateError extends DefinitionError {}
 /** `context.transition` joins the forbidden `context.source` and `context.target`. */
 class ForbiddenTransitionError extends DefinitionError {}
 class InternalTransitionError extends DefinitionError {}
@@ -117,7 +119,8 @@ const types = Object.freeze({ inspection: InspectionError, definition: Definitio
   unknown_implementation: UnknownImplementationError, role_mismatch: RoleMismatchError,
   duplicate_implementation: DuplicateImplementationError, unknown_state: UnknownStateError,
   duplicate_identifier: DuplicateIdentifierError, unreachable_state: UnreachableStateError,
-  terminal_transition: TerminalTransitionError, internal_transition: InternalTransitionError,
+  terminal_transition: TerminalTransitionError, dead_end_state: DeadEndStateError,
+  internal_transition: InternalTransitionError,
   invalid_condition: InvalidConditionError, invalid_disposition: InvalidDispositionError,
   definition_limit: DefinitionLimitError, initial_invariant: InitialInvariantError,
   unknown_capability: UnknownCapabilityError, forbidden_transition: ForbiddenTransitionError });
@@ -144,6 +147,10 @@ function exception(error, ids) {
   for (const role of contextRoles) {
     if (Object.hasOwn(context, role) && ids !== undefined) context[role] = ids.resolve(role, context[role]);
   }
+  // Every unmarked dead end of a definition, in declaration order.
+  if (Object.hasOwn(context, 'states') && ids !== undefined) {
+    context.states = Object.freeze(context.states.map(state => ids.resolve('state', state)));
+  }
   // Forbidden-edge endpoints are states.
   for (const name of ['source', 'target']) {
     if (Object.hasOwn(context, name) && ids !== undefined) context[name] = ids.resolve('state', context[name]);
@@ -169,6 +176,6 @@ module.exports = { StatusMachinaError, DefinitionError, DispatchError, CallbackE
   ScenarioError, ScenarioLimitsError, ScenarioSetError, EmptyScenarioSetError, ScenarioCountLimitError,
   ScenarioStepLimitError, ScenarioNodeLimitError, ScenarioAssertionError, MissingAssertionPredicateError,
   ScenarioReplayError, AssertionLimitError, DuplicateImplementationError, UnknownStateError, DuplicateIdentifierError,
-  UnreachableStateError, TerminalTransitionError, ForbiddenTransitionError, InternalTransitionError, InvalidConditionError,
+  UnreachableStateError, TerminalTransitionError, DeadEndStateError, ForbiddenTransitionError, InternalTransitionError, InvalidConditionError,
   InvalidDispositionError, DefinitionLimitError, InitialInvariantError, UnknownCapabilityError,
   translate, exception, isNative };

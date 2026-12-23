@@ -12,7 +12,7 @@ export const { StatusMachinaError, DefinitionError, DispatchError, CallbackError
   ScenarioError, ScenarioLimitsError, ScenarioSetError, EmptyScenarioSetError, ScenarioCountLimitError,
   ScenarioStepLimitError, ScenarioNodeLimitError, ScenarioAssertionError, MissingAssertionPredicateError,
   ScenarioReplayError, AssertionLimitError, DuplicateImplementationError, UnknownStateError, DuplicateIdentifierError,
-  UnreachableStateError, TerminalTransitionError, ForbiddenTransitionError, InternalTransitionError, InvalidConditionError,
+  UnreachableStateError, TerminalTransitionError, DeadEndStateError, ForbiddenTransitionError, InternalTransitionError, InvalidConditionError,
   InvalidDispositionError, DefinitionLimitError, InitialInvariantError, UnknownCapabilityError,
   CapabilityStatus, Definition, Machine, Decision, BehaviorRef, BehaviorRegistry, BehaviorRole, ForbiddenEdge,
   BehaviorUse, PredicateRecord, AllRecord, AnyRecord, NotRecord, StateRecord, TransitionDefinitionRecord,

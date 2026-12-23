@@ -46,7 +46,7 @@ fn shared_definition_instances_keep_independent_data_state_and_revisions() {
             .initial(state("idle"))
             .state(StateDefinition::builder(state("idle")).build())
             .unwrap()
-            .state(StateDefinition::builder(state("done")).build())
+            .state(StateDefinition::builder(state("done")).terminal().build())
             .unwrap()
             .transition(transition)
             .unwrap()

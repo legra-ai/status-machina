@@ -89,6 +89,9 @@ pub struct Failure {
     pub reason: Option<&'static str>,
     pub phase: Option<String>,
     pub state: Option<u32>,
+    /// Every state a rejection names, in declaration order.
+    // bounded: at most the definition's configured state limit.
+    pub states: Option<Vec<u32>>,
     pub condition: Option<u32>,
     pub transition: Option<u32>,
     pub disposition: Option<u32>,
@@ -197,6 +200,7 @@ impl<H: Host> Error<H> {
             reason: None,
             phase: None,
             state: None,
+            states: None,
             condition: None,
             transition: None,
             disposition: None,
@@ -362,6 +366,7 @@ fn definition<H: Host>(error: &DefinitionBuildError<Ids<H>>, f: &mut Failure) {
         | DefinitionBuildError::TerminalHasOutgoingTransition { state }
         | DefinitionBuildError::StateActionLimitExceeded { state }
         | DefinitionBuildError::InitialInvariantFailed { state } => f.state = Some(*state),
+        DefinitionBuildError::DeadEndNotTerminal { states } => f.states = Some(states.clone()),
         DefinitionBuildError::DuplicateTransition { transition } => {
             f.transition = Some(*transition);
         }

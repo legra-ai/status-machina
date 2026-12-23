@@ -33,9 +33,13 @@ fn definition(reverse: bool) -> MachineDefinition<(), (), ()> {
         [ready.clone(), waiting.clone()]
     };
     for state in states {
-        builder = builder
-            .state(StateDefinition::builder(state).build())
-            .unwrap();
+        // `ready` keeps only a disposition, so it is the machine's dead end.
+        let definition = if state == ready {
+            StateDefinition::builder(state).terminal()
+        } else {
+            StateDefinition::builder(state)
+        };
+        builder = builder.state(definition.build()).unwrap();
     }
     builder
         .transition(
@@ -178,9 +182,14 @@ fn changed_target(target: &str) -> MachineDefinition<(), (), ()> {
     let mut builder = MachineDefinition::builder(MachineId::try_new("edge-change").unwrap())
         .initial(StateId::try_new("start").unwrap());
     for state in ["start", "left", "right"] {
-        builder = builder
-            .state(StateDefinition::builder(StateId::try_new(state).unwrap()).build())
-            .unwrap();
+        let definition = StateDefinition::builder(StateId::try_new(state).unwrap());
+        // Both destinations are dead ends.
+        let definition = if state == "start" {
+            definition
+        } else {
+            definition.terminal()
+        };
+        builder = builder.state(definition.build()).unwrap();
     }
     // Both destinations remain reachable independently of the edge under test.
     for (id, destination) in [

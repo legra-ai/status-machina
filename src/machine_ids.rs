@@ -70,7 +70,7 @@ impl<T: Clone + Debug + Eq + Hash> Identity for T {}
 ///     .initial(State::Pending)
 ///     .state(StateDefinition::builder(State::Pending).build())
 ///     .unwrap()
-///     .state(StateDefinition::builder(State::Complete).build())
+///     .state(StateDefinition::builder(State::Complete).terminal().build())
 ///     .unwrap()
 ///     .transition(transition)
 ///     .unwrap()

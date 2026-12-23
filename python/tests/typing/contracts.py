@@ -7,10 +7,12 @@ from status_machina import (
     BehaviorRef,
     BindingError,
     Condition,
+    DeadEndStateError,
     Decision,
     Definition,
     DefinitionError,
     DefinitionLimitError,
+    DispatchError,
     Disposition,
     Event,
     EventOnDrop,
@@ -57,6 +59,7 @@ reference = BehaviorRef("story", "v1")
 error: DefinitionError = UnknownBehaviorError("missing")
 binding: BindingError = UnknownBehaviorError("missing")
 limit: LimitError = DefinitionLimitError("too many")
+dead_end: DefinitionError = DeadEndStateError("dead end", reason="dead_end_not_terminal", states=(Phase.CLOSED,))
 
 guard = EventOnDrop(Event(Input.CLOSE, None), lambda event: None)
 assert_type(guard, EventOnDrop[Event[Input, None]])
@@ -69,4 +72,5 @@ machine.dispatch(Event(Input.CLOSE, None), expected_revision="0")  # type: ignor
 machine.accept(outcome)  # type: ignore[arg-type]
 wrong: Transitioned[str] = outcome  # type: ignore[assignment]
 guard.event = "abandoned"  # type: ignore[assignment]
+not_dispatch: DispatchError = DeadEndStateError("dead end")  # type: ignore[assignment]
 EventOnDrop(Event(Input.CLOSE, None), lambda event, extra: None)  # type: ignore[arg-type, misc]

@@ -201,6 +201,12 @@ impl<D, E, F, X, I: crate::MachineIds> StateDefinitionBuilder<D, E, F, X, I> {
     }
 
     /// Mark this state terminal; it has no outgoing transitions.
+    ///
+    /// Marking is required, not optional: a state that no transition leaves
+    /// must be terminal, or
+    /// [`DefinitionBuilder::build`](crate::DefinitionBuilder::build)
+    /// returns [`DefinitionBuildError::DeadEndNotTerminal`]. A terminal state
+    /// may still declare event dispositions.
     #[must_use]
     pub fn terminal(mut self) -> Self {
         self.terminal = true;

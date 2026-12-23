@@ -218,6 +218,8 @@ export class DuplicateIdentifierError extends DefinitionError {}
 export class UnreachableStateError extends DefinitionError {}
 /** The terminal `context.state` declares an outgoing transition. */
 export class TerminalTransitionError extends DefinitionError {}
+/** No transition leaves the states in `context.states` (native states in declaration order), yet none is marked terminal. Dispositions do not count as leaving. */
+export class DeadEndStateError extends DefinitionError {}
 /** `context.transition` joins the forbidden `context.source` and `context.target`. */
 export class ForbiddenTransitionError extends DefinitionError {}
 /** An internal transition's target must be its source. */

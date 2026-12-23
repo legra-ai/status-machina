@@ -53,6 +53,10 @@ fn host(failing_actions: bool) -> Arc<TestHost> {
 const STATES: &str = r#""states":[
   {"id":0,"terminal":false,"invariant":null,"entry_actions":[],"exit_actions":[],"entry_effects":[],"exit_effects":[]},
   {"id":1,"terminal":false,"invariant":null,"entry_actions":[],"exit_actions":[],"entry_effects":[],"exit_effects":[]}]"#;
+/// The receiver's states: it never leaves state 1, so state 1 is terminal.
+const RECEIVER_STATES: &str = r#""states":[
+  {"id":0,"terminal":false,"invariant":null,"entry_actions":[],"exit_actions":[],"entry_effects":[],"exit_effects":[]},
+  {"id":1,"terminal":true,"invariant":null,"entry_actions":[],"exit_actions":[],"entry_effects":[],"exit_effects":[]}]"#;
 /// Event 0 moves state 0 to 1 and back; every step emits output event 1.
 fn emitter() -> Template<TestHost> {
     Template::parse(&format!(
@@ -69,7 +73,7 @@ fn emitter() -> Template<TestHost> {
 /// Event 0 moves state 0 to 1 through one action and one effect.
 fn receiver() -> Template<TestHost> {
     Template::parse(&format!(
-        r#"{{"initial":0,"max_states":8,"max_transitions":8,"max_bindings":8,"capabilities":[],{STATES},
+        r#"{{"initial":0,"max_states":8,"max_transitions":8,"max_bindings":8,"capabilities":[],{RECEIVER_STATES},
  "transitions":[{{"id":0,"source":0,"event":0,"target":1,"internal":false,"guard":null,"postconditions":[],
    "actions":[{{"id":0,"implementation":{{"callback":1,"reference":null}}}}],
    "effects":[{{"id":0,"implementation":{{"callback":2,"reference":null}}}}],"outputs":[]}}],

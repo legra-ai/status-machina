@@ -11,14 +11,14 @@ const Pack = Symbol('pack'); const Packed = Symbol('packed');
 const Issue = Symbol('issue');
 const forward = (data, payload) => payload;
 
-const orders = new Definition({ id: 'orders', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid }],
+const orders = new Definition({ id: 'orders', initial: Order.Open, states: [{ id: Order.Open }, { id: Order.Paid, terminal: true }],
   transitions: [{ id: 'pay', source: Order.Open, event: Pay, target: Order.Paid, outputs: [{ kind: Paid, describe: forward }] }] });
 const shipping = new Definition({ id: 'shipping', initial: Shipment.Waiting,
-  states: [{ id: Shipment.Waiting }, { id: Shipment.Packed }],
+  states: [{ id: Shipment.Waiting }, { id: Shipment.Packed, terminal: true }],
   transitions: [{ id: 'pack', source: Shipment.Waiting, event: Pack, target: Shipment.Packed,
     effects: [{ id: 'print-label', describe: (data, payload) => `label for ${payload.order}` }],
     outputs: [{ kind: Packed, describe: forward }] }] });
-const billing = new Definition({ id: 'billing', initial: Invoice.Draft, states: [{ id: Invoice.Draft }, { id: Invoice.Issued }],
+const billing = new Definition({ id: 'billing', initial: Invoice.Draft, states: [{ id: Invoice.Draft }, { id: Invoice.Issued, terminal: true }],
   transitions: [{ id: 'issue', source: Invoice.Draft, event: Issue, target: Invoice.Issued,
     actions: [{ id: 'book', apply: (data, payload) => { data.total += payload.amount; } }] }] });
 

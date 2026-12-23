@@ -99,7 +99,7 @@ class NativeApiTests(unittest.TestCase):
         class Expected(IntEnum):
             CLOSE = 1
         definition = Definition(id=object(), initial=Phase.OPEN,
-            states=(State(Phase.OPEN), State(Phase.CLOSED)),
+            states=(State(Phase.OPEN), State(Phase.CLOSED, terminal=True)),
             transitions=(Transition(id=object(), source=Phase.OPEN,
                 event=Expected.CLOSE, target=Phase.CLOSED),))
         with definition.instantiate(id=object(), data=None) as machine:

@@ -141,7 +141,7 @@ fn two_enabled_dispositions_are_ambiguous_without_mutation() {
     let definition =
         MachineDefinition::<u64, (), ()>::builder(MachineId::try_new("ambiguous").unwrap())
             .initial(state())
-            .state(StateDefinition::builder(state()).build())
+            .state(StateDefinition::builder(state()).terminal().build())
             .unwrap()
             .disposition(disposition("first"))
             .unwrap()

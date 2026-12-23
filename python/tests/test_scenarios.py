@@ -171,7 +171,7 @@ class ScenarioReplayTests(unittest.TestCase):
         self.assertEqual(observed[-1], DispatchFailedStep())
         # Replay data that fails the initial state's invariant fails at step 0, with no steps.
         guarded = Definition(id="d", initial=Phase.CART, states=(State(Phase.CART,
-            invariant=lambda data: not data.paid),), transitions=())
+            invariant=lambda data: not data.paid, terminal=True),), transitions=())
         report = ScenarioReplay.run(guarded, id="replay", data=Order([1]), scenarios=scenarios(("a", [step(Input.PAY)])))
         self.assertEqual(report.result, ExecutionFailed("a", 0, ScenarioFailure.INVALID_INITIAL_DATA, ()))
 
@@ -274,7 +274,7 @@ class ScenarioRejectionTests(unittest.TestCase):
         guard = ValueError("guard raised")
         def bad_guard(data, amount, facts):
             raise guard
-        broken = Definition(id="d", initial=Phase.CART, states=(State(Phase.CART), State(Phase.PAID)),
+        broken = Definition(id="d", initial=Phase.CART, states=(State(Phase.CART), State(Phase.PAID, terminal=True)),
             transitions=(Transition(id="t", source=Phase.CART, event=Input.PAY, target=Phase.PAID,
                 guard=Condition(id="g", predicate=bad_guard)),))
         with self.assertRaises(CallbackError) as caught:
@@ -283,7 +283,7 @@ class ScenarioRejectionTests(unittest.TestCase):
         snapshot = ValueError("snapshot raised")
         def bad_snapshot(value):
             raise snapshot
-        copying = Definition(id="d", initial=Phase.CART, states=(State(Phase.CART),), transitions=(),
+        copying = Definition(id="d", initial=Phase.CART, states=(State(Phase.CART, terminal=True),), transitions=(),
             snapshot=bad_snapshot)
         with self.assertRaises(SnapshotError) as snap:
             ScenarioReplay.run(copying, id="r", data=Order(), scenarios=set_)

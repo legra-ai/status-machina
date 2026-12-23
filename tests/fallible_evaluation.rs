@@ -57,7 +57,7 @@ fn machine(edge: Transition<Data, (), (), u64>) -> MachineDefinition<Data, (), (
         .initial(state("ready"))
         .state(StateDefinition::builder(state("ready")).build())
         .unwrap()
-        .state(StateDefinition::builder(state("done")).build())
+        .state(StateDefinition::builder(state("done")).terminal().build())
         .unwrap()
         .transition(edge)
         .unwrap()

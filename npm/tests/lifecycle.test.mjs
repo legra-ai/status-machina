@@ -9,7 +9,7 @@ const State = Object.freeze({ Ready: Symbol('ready'), Done: Symbol('done') });
 const Input = Object.freeze({ Go: Symbol('go') });
 function graph(extra = {}) {
   return new Definition({ id: Symbol(), initial: State.Ready,
-    states: [{ id: State.Ready }, { id: State.Done }],
+    states: [{ id: State.Ready }, { id: State.Done, terminal: true }],
     transitions: [{ id: Symbol(), source: State.Ready, event: Input.Go, target: State.Done,
       actions: extra.actions }], snapshot: extra.snapshot, inputSnapshot: extra.inputSnapshot });
 }
@@ -66,16 +66,17 @@ test('input snapshot callbacks are independently validated as synchronous', () =
 });
 
 test('immutable definition inspection cannot drift after input specifications mutate', () => {
-  const state = { id: State.Ready, terminal: false };
+  // The lone state is a dead end, so it is declared terminal; unmarking the input must not leak in.
+  const state = { id: State.Ready, terminal: true };
   const definition = new Definition({ id: Symbol(), initial: State.Ready, states: [state], transitions: [] });
-  state.terminal = true;
-  assert.equal(definition.states[0].terminal, false);
+  state.terminal = false;
+  assert.equal(definition.states[0].terminal, true);
   assert.ok(Object.isFrozen(definition.states[0]));
 });
 
 test('unknown specification fields fail fast rather than silently changing policy', () => {
   assert.throws(() => new Definition({ id: Symbol(), initial: State.Ready,
-    states: [{ id: State.Ready, terminall: true }], transitions: [] }), DefinitionError);
+    states: [{ id: State.Ready, terminal: true, terminall: true }], transitions: [] }), DefinitionError);
 });
 
 test('reclaimed arena slots can be reused without a lifetime dispatch counter limit', () => {

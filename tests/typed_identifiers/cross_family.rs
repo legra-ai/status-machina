@@ -33,7 +33,7 @@ fn receiver<E>() -> MachineDefinition<(), E, (), (), (), ReceiverIds> {
         .initial(false)
         .state(StateDefinition::builder(false).build())
         .unwrap()
-        .state(StateDefinition::builder(true).build())
+        .state(StateDefinition::builder(true).terminal().build())
         .unwrap()
         .transition(
             Transition::builder(1)

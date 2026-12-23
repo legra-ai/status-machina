@@ -35,7 +35,7 @@ class Input(Enum):
 def definition(*, actions=(), effects=(), limits=Limits(), snapshot=None):
     kwargs = {} if snapshot is None else {"snapshot": snapshot}
     return Definition(id=object(), initial=Phase.READY, limits=limits,
-        states=(State(Phase.READY), State(Phase.DONE)),
+        states=(State(Phase.READY), State(Phase.DONE, terminal=True)),
         transitions=(Transition(id=object(), source=Phase.READY, event=Input.GO,
             target=Phase.DONE, actions=actions, effects=effects),), **kwargs)
 

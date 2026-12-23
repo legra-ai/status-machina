@@ -42,7 +42,7 @@ fn definition(action: LocalAction<u64, (), ()>) -> MachineDefinition<u64, (), ()
         .initial(state("ready"))
         .state(StateDefinition::builder(state("ready")).build())
         .unwrap()
-        .state(StateDefinition::builder(state("done")).build())
+        .state(StateDefinition::builder(state("done")).terminal().build())
         .unwrap()
         .transition(
             Transition::builder(TransitionId::try_new("go").unwrap())
@@ -119,7 +119,7 @@ fn negated_predicate_exception_is_not_negated_into_success() {
         .initial(state("ready"))
         .state(StateDefinition::builder(state("ready")).build())
         .unwrap()
-        .state(StateDefinition::builder(state("done")).build())
+        .state(StateDefinition::builder(state("done")).terminal().build())
         .unwrap()
         .transition(
             Transition::builder(TransitionId::try_new("go").unwrap())

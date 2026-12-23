@@ -11,8 +11,9 @@ const Phase = Object.freeze({ Open: Symbol('open'), Review: Symbol('review'), Cl
 const Input = Object.freeze({ Submit: Symbol('submit'), Close: Symbol('close'), Ping: Symbol('ping') });
 const always = () => true;
 const edge = (id, source, event, target, extra = {}) => ({ id, source, event, target, ...extra });
+// No transition leaves Closed, the fixture's end state.
 const machine = ({ states = [Phase.Open, Phase.Closed], transitions = [], ...extra } = {}) =>
-  new Definition({ id: 'd', initial: Phase.Open, states: states.map(id => ({ id })), transitions, ...extra });
+  new Definition({ id: 'd', initial: Phase.Open, states: states.map(id => ({ id, terminal: id === Phase.Closed })), transitions, ...extra });
 function* forever(make) { for (let n = 0; ; n += 1) yield make(n); }
 const rejects = (build, Type, context) => assert.throws(build, error => {
   assert.ok(error instanceof Type, `${error.name}: ${error.message}`);
@@ -79,7 +80,7 @@ test('limits are kernel bounds read one entry beyond', () => {
   assert.throws(() => machine({ limits: { maxRows: 1 } }), DefinitionError);
 });
 test('initial data is checked against the initial invariant', () => {
-  const guarded = new Definition({ id: 'd', initial: Phase.Open, states: [{ id: Phase.Open, invariant: data => data > 0 }], transitions: [] });
+  const guarded = new Definition({ id: 'd', initial: Phase.Open, states: [{ id: Phase.Open, invariant: data => data > 0, terminal: true }], transitions: [] });
   const accepted = guarded.instantiate({ id: 1, data: 1 }); assert.equal(accepted.data, 1); accepted.dispose();
   rejects(() => guarded.instantiate({ id: 2, data: 0 }), InitialInvariantError, { reason: 'initial_invariant_failed', state: Phase.Open });
 });

@@ -16,7 +16,8 @@ use crate::{
 pub struct StateRecord<'a, I: MachineIds = DefaultIds> {
     /// State identity.
     pub id: I::State,
-    /// Whether outgoing transitions are forbidden.
+    /// Whether outgoing transitions are forbidden. Required for every state
+    /// that no transition leaves.
     pub terminal: bool,
     /// Optional selected invariant implementation.
     pub invariant: Option<BehaviorRef<I>>,
@@ -42,7 +43,8 @@ impl<I: MachineIds> StateRecord<'_, I> {
             exit_effects: &[],
         }
     }
-    /// Declare a terminal state.
+    /// Declare a terminal state; required for every state that no transition
+    /// leaves.
     #[must_use]
     pub const fn terminal(mut self) -> Self {
         self.terminal = true;

@@ -1,5 +1,5 @@
 import {
-  BehaviorRef, Definition, DefinitionError, DefinitionLimitError, EventOnDrop, LimitError, UnknownBehaviorError,
+  BehaviorRef, DeadEndStateError, Definition, DefinitionError, DefinitionLimitError, EventOnDrop, LimitError, UnknownBehaviorError,
   type BindingError, type Decision, type Event, type Outcome, type TransitionRecord,
 } from '@legra-ai/status-machina';
 
@@ -23,7 +23,8 @@ void reference;
 const error: DefinitionError = new UnknownBehaviorError('missing');
 const binding: BindingError = new UnknownBehaviorError('missing');
 const limit: LimitError | DefinitionError = new DefinitionLimitError('too many');
-void [error, binding, limit];
+const deadEnd: DefinitionError = new DeadEndStateError('dead end', { reason: 'dead_end_not_terminal', states: [Phase.Closed] });
+void [error, binding, limit, deadEnd];
 
 {
   using guard = new EventOnDrop<Event<Input>>({ kind: Input.Close, payload: undefined }, event => { machine.dispatch(event); });
@@ -32,6 +33,8 @@ void [error, binding, limit];
   guard.disarm();
 }
 
+// @ts-expect-error The dead ends in an error's context are read-only.
+deadEnd.context.states = [];
 // @ts-expect-error Revisions are BigInts.
 machine.dispatch({ kind: Input.Close, payload: undefined }, undefined, { expectedRevision: 0 });
 // @ts-expect-error An outcome is not a decision.

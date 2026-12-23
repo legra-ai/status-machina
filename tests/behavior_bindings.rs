@@ -119,6 +119,7 @@ fn typed_story_binding_is_retained_at_each_use_site_without_executing_during_bin
             .unwrap()
             .state(
                 StateDefinition::builder(1)
+                    .terminal()
                     .bound_invariant(
                         registry
                             .resolve_invariant(&reference(Story::Valid))
@@ -252,7 +253,7 @@ fn capability_and_assertion_references_are_typed_and_preserved() {
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     let definition = MachineDefinition::<u64, (), (), (), (), Ids>::builder(1)
         .initial(0)
-        .state(StateDefinition::builder(0).build())
+        .state(StateDefinition::builder(0).terminal().build())
         .unwrap()
         .build()
         .unwrap();

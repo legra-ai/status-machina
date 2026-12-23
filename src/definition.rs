@@ -6,6 +6,7 @@ use crate::{
 };
 
 mod bindings;
+mod dead_ends;
 mod error;
 mod forbidden;
 mod inspection;
@@ -281,7 +282,9 @@ impl<D, E, F, X, O, I: crate::MachineIds> DefinitionBuilder<D, E, F, X, O, I> {
     ///
     /// Returns an error for missing or duplicate states/edges, missing
     /// endpoints, unknown or duplicate forbidden edges, a transition that
-    /// joins a forbidden pair, or states unreachable from the initial state.
+    /// joins a forbidden pair, states unreachable from the initial state, or
+    /// states that no transition leaves but that are not marked terminal
+    /// ([`DefinitionBuildError::DeadEndNotTerminal`]).
     pub fn build(self) -> DefinitionResult<MachineDefinition<D, E, F, X, O, I>, I> {
         let initial = self
             .initial
@@ -295,6 +298,7 @@ impl<D, E, F, X, O, I: crate::MachineIds> DefinitionBuilder<D, E, F, X, O, I> {
         self.validate_dispositions(&state_ids)?;
         self.validate_forbidden_edges(&state_ids)?;
         self.validate_reachability(&initial, &state_ids)?;
+        self.validate_dead_ends()?;
         Ok(MachineDefinition {
             id: self.id,
             initial,

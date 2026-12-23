@@ -46,7 +46,8 @@ def edge(id, source, event, target, **extra):
     return Transition(id=id, source=source, event=event, target=target, **extra)
 
 def machine(states=(Phase.OPEN, Phase.CLOSED), transitions=(), **extra):
-    return Definition(id="d", initial=Phase.OPEN, states=tuple(State(s) for s in states),
+    # No transition leaves CLOSED, the fixture's end state.
+    return Definition(id="d", initial=Phase.OPEN, states=tuple(State(s, terminal=s is Phase.CLOSED) for s in states),
         transitions=tuple(transitions), **extra)
 
 def always(*_):
@@ -135,7 +136,7 @@ class DefinitionContractTests(unittest.TestCase):
                 Limits(**invalid)
 
     def test_initial_data_is_checked_against_the_initial_invariant(self):
-        guarded = Definition(id="d", initial=Phase.OPEN, states=(State(Phase.OPEN, invariant=lambda data: data > 0),),
+        guarded = Definition(id="d", initial=Phase.OPEN, states=(State(Phase.OPEN, invariant=lambda data: data > 0, terminal=True),),
             transitions=())
         with guarded.instantiate(id=1, data=1) as accepted:
             self.assertEqual(accepted.data, 1)

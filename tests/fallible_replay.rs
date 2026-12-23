@@ -30,7 +30,7 @@ fn assertion_exception_stops_replay_without_fabricating_counterexample() {
         .initial(ready.clone())
         .state(StateDefinition::builder(ready.clone()).build())
         .unwrap()
-        .state(StateDefinition::builder(done.clone()).build())
+        .state(StateDefinition::builder(done.clone()).terminal().build())
         .unwrap()
         .transition(
             Transition::builder(TransitionId::try_new("go").unwrap())

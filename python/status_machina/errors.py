@@ -50,6 +50,9 @@ class UnreachableStateError(DefinitionError):
     """``context['state']`` cannot be reached from the initial state."""
 class TerminalTransitionError(DefinitionError):
     """The terminal ``context['state']`` declares an outgoing transition."""
+class DeadEndStateError(DefinitionError):
+    """No transition leaves the states in ``context['states']`` (a tuple of native states in
+    declaration order), yet none is marked terminal. Dispositions do not count as leaving."""
 class ForbiddenTransitionError(DefinitionError):
     """``context['transition']`` joins the forbidden ``context['source']`` and ``context['target']``."""
 class InternalTransitionError(DefinitionError):

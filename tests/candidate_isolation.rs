@@ -113,6 +113,7 @@ fn definition(intents: &Arc<AtomicUsize>) -> MachineDefinition<Data, Outcome, ()
     .unwrap()
     .state(
         StateDefinition::builder(complete)
+            .terminal()
             .invariant(|data: &Data| !data.invalid)
             .build(),
     )
