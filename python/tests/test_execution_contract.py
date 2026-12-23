@@ -69,7 +69,7 @@ def stamp(data, payload, facts):
 def definition(*, actions=(), effects=(), outputs=(), guard=None, postconditions=(), invariant=None,
         behaviors=BehaviorRegistry(), capabilities=(), entry=(), exit=()):
     return Definition(id="invoices", initial=Phase.DRAFT, states=(State(Phase.DRAFT, exit_actions=exit),
-        State(Phase.SENT, invariant=invariant, entry_actions=entry)), transitions=(Transition(id="send",
+        State(Phase.SENT, invariant=invariant, entry_actions=entry, terminal=True)), transitions=(Transition(id="send",
             source=Phase.DRAFT, event=Input.SEND, target=Phase.SENT, guard=guard, postconditions=postconditions,
             actions=actions, effects=effects, outputs=outputs),), behaviors=behaviors, capabilities=capabilities)
 

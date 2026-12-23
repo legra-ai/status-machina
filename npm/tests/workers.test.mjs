@@ -10,7 +10,7 @@ const Input = Object.freeze({ Close: Symbol('close') });
 
 function local(observed = new Set()) {
   return new Definition({ id: Symbol('main definition'), initial: Phase.Open,
-    states: [{ id: Phase.Open }, { id: Phase.Closed }],
+    states: [{ id: Phase.Open }, { id: Phase.Closed, terminal: true }],
     transitions: [{ id: Symbol(), source: Phase.Open, event: Input.Close, target: Phase.Closed,
       guard: { id: Symbol(), predicate() { observed.add(threadId); return true; } } }],
     snapshot: value => { observed.add(threadId); return { ...value }; } });

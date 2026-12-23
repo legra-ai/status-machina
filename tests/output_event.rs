@@ -86,7 +86,7 @@ fn definition(
     .initial(waiting.clone())
     .state(StateDefinition::builder(waiting).build())
     .unwrap()
-    .state(StateDefinition::builder(complete).build())
+    .state(StateDefinition::builder(complete).terminal().build())
     .unwrap()
     .transition(transition)
     .unwrap()

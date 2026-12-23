@@ -135,6 +135,20 @@ pub enum DefinitionBuildError<I: crate::MachineIds = crate::DefaultIds> {
         /// Terminal state with the invalid edge.
         state: I::State,
     },
+    /// States that no transition leaves are not marked terminal.
+    ///
+    /// Every dead end must be declared with
+    /// [`StateDefinitionBuilder::terminal`](crate::StateDefinitionBuilder::terminal)
+    /// (or [`StateRecord::terminal`](crate::StateRecord::terminal)). A
+    /// transition to any state, including a self-transition, is an exit;
+    /// dispositions are not, because they never move the machine. The states
+    /// are listed in declaration order.
+    #[error("states {states:?} have no outgoing transition and are not marked terminal")]
+    DeadEndNotTerminal {
+        /// Unmarked dead ends in declaration order.
+        // bounded: at most the configured state limit.
+        states: Vec<I::State>,
+    },
     /// State entry or exit actions reached their configured limit.
     #[error("state {state:?} action count exceeds limit 16")]
     StateActionLimitExceeded {

@@ -25,7 +25,7 @@ fn shared_definition_can_own_thread_bound_data_without_an_unsafe_send_claim() {
             .initial(ready.clone())
             .state(StateDefinition::builder(ready.clone()).build())
             .unwrap()
-            .state(StateDefinition::builder(done.clone()).build())
+            .state(StateDefinition::builder(done.clone()).terminal().build())
             .unwrap()
             .transition(
                 Transition::builder(TransitionId::try_new("go").unwrap())

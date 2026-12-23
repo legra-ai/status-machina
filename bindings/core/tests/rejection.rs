@@ -76,6 +76,28 @@ fn graph_rules_carry_their_category_variant_and_element() {
 }
 
 #[test]
+fn unmarked_dead_ends_carry_every_state_in_declaration_order() {
+    let dead_ends = failure(&spec(
+        &[state(0), state(1), state(2)],
+        &[transition(0, 1), transition(1, 2)],
+        "[]",
+    ));
+    assert_eq!(
+        fields(&dead_ends, &["code", "reason", "states", "state"]),
+        [
+            Value::from("dead_end_state"),
+            Value::from("dead_end_not_terminal"),
+            Value::from(vec![1, 2]),
+            Value::Null
+        ]
+    );
+    let terminal = STATE.replace("ID", "1").replace("false", "true");
+    let accepted =
+        Template::<NativeHost>::parse(&spec(&[state(0), terminal], &[transition(0, 1)], "[]"));
+    assert!(accepted.is_ok());
+}
+
+#[test]
 fn builder_rules_carry_the_rejected_element() {
     let internal = spec(
         &[state(0), state(1)],

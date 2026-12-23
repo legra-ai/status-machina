@@ -55,15 +55,15 @@ def book(data, payload, facts):
 def forward(data, payload, facts):
     return payload
 
-orders = Definition(id='orders', initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID)),
+orders = Definition(id='orders', initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID, terminal=True)),
     transitions=(Transition(id='pay', source=Order.OPEN, event=OrderInput.PAY, target=Order.PAID,
         outputs=(OutputEvent(OrderOutput.PAID, describe=forward),)),))
 shipping = Definition(id='shipping', initial=Shipment.WAITING,
-    states=(State(Shipment.WAITING), State(Shipment.PACKED)),
+    states=(State(Shipment.WAITING), State(Shipment.PACKED, terminal=True)),
     transitions=(Transition(id='pack', source=Shipment.WAITING, event=ShipmentInput.PACK, target=Shipment.PACKED,
         effects=(Effect('print-label', describe=lambda data, payload, facts: f'label for {payload.order}'),),
         outputs=(OutputEvent(ShipmentOutput.PACKED, describe=forward),)),))
-billing = Definition(id='billing', initial=Invoice.DRAFT, states=(State(Invoice.DRAFT), State(Invoice.ISSUED)),
+billing = Definition(id='billing', initial=Invoice.DRAFT, states=(State(Invoice.DRAFT), State(Invoice.ISSUED, terminal=True)),
     transitions=(Transition(id='issue', source=Invoice.DRAFT, event=InvoiceInput.ISSUE, target=Invoice.ISSUED,
         actions=(Action('book', apply=book),)),))
 

@@ -88,11 +88,11 @@ def refuse_on_facts(data, payload, facts):
         raise ValueError("carrier offline")
     data.shipped += 1
 
-ORDERS = Definition(id="orders", initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID)),
+ORDERS = Definition(id="orders", initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID, terminal=True)),
     transitions=(Transition(id="pay", source=Order.OPEN, event=OrderInput.PAY, target=Order.PAID,
         outputs=(OutputEvent(OrderOutput.PAID, describe=lambda data, payload, facts: payload),
                  OutputEvent(OrderOutput.AUDITED, describe=lambda data, payload, facts: payload.order))),))
-SHIPPING = Definition(id="shipping", initial=Shipment.IDLE, states=(State(Shipment.IDLE), State(Shipment.SHIPPING)),
+SHIPPING = Definition(id="shipping", initial=Shipment.IDLE, states=(State(Shipment.IDLE), State(Shipment.SHIPPING, terminal=True)),
     transitions=(Transition(id="ship", source=Shipment.IDLE, event=ShipmentInput.SHIP, target=Shipment.SHIPPING,
         actions=(Action("count", apply=refuse_on_facts),),
         effects=(Effect("label", describe=lambda data, payload, facts: ("label", payload)),)),),
@@ -294,7 +294,7 @@ class RejectionTests(unittest.TestCase):
         holder = {}
         def reenter(data, payload, facts):
             holder["bound"].propagate([], limits=LIMITS)
-        looping = Definition(id="loop", initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID)),
+        looping = Definition(id="loop", initial=Order.OPEN, states=(State(Order.OPEN), State(Order.PAID, terminal=True)),
             transitions=(Transition(id="pay", source=Order.OPEN, event=OrderInput.PAY, target=Order.PAID,
                 actions=(Action("reenter", apply=reenter),)),))
         machine = looping.instantiate(id="loop", data=None)

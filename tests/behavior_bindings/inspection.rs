@@ -136,7 +136,7 @@ fn bound_invariant_is_enforced_and_inline_replacement_clears_its_reference() {
         .unwrap()
         .build();
     let bound_state = || {
-        StateDefinition::builder(0).bound_invariant(
+        StateDefinition::builder(0).terminal().bound_invariant(
             registry
                 .resolve_invariant(&reference(Story::Valid))
                 .unwrap(),

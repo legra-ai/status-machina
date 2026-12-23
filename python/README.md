@@ -124,7 +124,7 @@ manager releases it, after which every operation raises `DisposedError`.
 
 ### Default refusal, forbidden edges and terminal states
 
-Three rules keep a machine from moving where it should not:
+Four rules keep a machine from moving, or stopping, where it should not:
 
 - **Default refusal**: an event with no declared edge from the current state
   returns `Refused` and changes nothing. No prohibition is needed for an edge
@@ -140,6 +140,14 @@ Three rules keep a machine from moving where it should not:
   (`DefinitionLimitError`); they are explicit pairs, never a complement.
 - **Terminal states**: an outgoing edge from a terminal state raises
   `TerminalTransitionError`, with or without a prohibition.
+- **Dead ends are terminal**: a state that no transition leaves must be
+  declared `State(..., terminal=True)` (or `StateRecord(..., terminal=True)`),
+  otherwise the definition raises `DeadEndStateError` with
+  `context['states']`, a tuple of every such native state in declaration order,
+  and `context['reason'] == 'dead_end_not_terminal'`. Any transition counts as
+  leaving, self-transitions included; dispositions do not, so a dead end with
+  dispositions must still be marked, and a terminal state may keep them. A
+  machine without terminal states is valid when every state has an exit.
 
 Dispositions are unaffected. `definition.forbidden_edges` and
 `structural_coverage().forbidden_edges` expose the pairs; diagrams never draw
@@ -159,13 +167,14 @@ except ForbiddenTransitionError as error:
 ## Errors
 
 Every error is a `StatusMachinaError` whose `context` names native identities
-(`state`, `transition`, `condition`, `disposition`, `action`, `effect`,
+(`state`, `states`, `transition`, `condition`, `disposition`, `action`, `effect`,
 `event`, `capability`, `story`, `implementation`) and, for kernel rejections,
 the kernel variant as `reason`. Callback failures keep the original exception as
 `__cause__`.
 
 - `DefinitionError`: `UnknownStateError`, `DuplicateIdentifierError`,
-  `UnreachableStateError`, `TerminalTransitionError`, `ForbiddenTransitionError`,
+  `UnreachableStateError`, `TerminalTransitionError`, `DeadEndStateError`,
+  `ForbiddenTransitionError`,
   `InternalTransitionError`,
   `InvalidConditionError`, `InvalidDispositionError`, `DefinitionLimitError`
   (also a `LimitError`), `InitialInvariantError`, `UnknownCapabilityError`

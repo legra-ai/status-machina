@@ -37,7 +37,7 @@ fn definition() -> MachineDefinition<u8, (), ()> {
         .initial(idle.clone())
         .state(StateDefinition::builder(idle).build())
         .unwrap()
-        .state(StateDefinition::builder(complete).build())
+        .state(StateDefinition::builder(complete).terminal().build())
         .unwrap()
         .transition(transition)
         .unwrap()

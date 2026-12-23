@@ -31,6 +31,7 @@ _ERROR_TYPES = {
     "internal_transition": errors.InternalTransitionError, "invalid_condition": errors.InvalidConditionError,
     "invalid_disposition": errors.InvalidDispositionError, "definition_limit": errors.DefinitionLimitError,
     "initial_invariant": errors.InitialInvariantError,
+    "dead_end_state": errors.DeadEndStateError,
     "forbidden_transition": errors.ForbiddenTransitionError, "unknown_capability": errors.UnknownCapabilityError,
 }
 _CONTEXT_ROLES = ("state", "condition", "transition", "disposition", "action", "effect", "event", "capability",
@@ -49,6 +50,9 @@ def exception(error, ids=None) -> errors.StatusMachinaError:
     for role in _CONTEXT_ROLES:
         if role in context and ids is not None:
             context[role] = ids.resolve(role, context[role])
+    # Every unmarked dead end of a definition, in declaration order.
+    if "states" in context and ids is not None:
+        context["states"] = tuple(ids.resolve("state", state) for state in context["states"])
     # Forbidden-edge endpoints are states.
     for key in ("source", "target"):
         if key in context and ids is not None:

@@ -15,7 +15,7 @@ const stamp = data => { data.log.push('stamp'); };
 const invoice = total => ({ total, log: [] });
 function definition({ actions = [], effects = [], outputs = [], guard, postconditions = [], invariant, behaviors, capabilities, entry = [], exit = [] } = {}) {
   return new Definition({ id: 'invoices', initial: Phase.Draft,
-    states: [{ id: Phase.Draft, exitActions: exit }, { id: Phase.Sent, invariant, entryActions: entry }],
+    states: [{ id: Phase.Draft, exitActions: exit }, { id: Phase.Sent, invariant, entryActions: entry, terminal: true }],
     transitions: [{ id: 'send', source: Phase.Draft, event: Input.Send, target: Phase.Sent, guard, postconditions, actions, effects, outputs }],
     behaviors, capabilities, snapshot: data => data instanceof Notice ? new Notice(data.total) : structuredClone(data) });
 }

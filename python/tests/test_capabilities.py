@@ -25,7 +25,7 @@ class Story(Enum):
 
 class CapabilityTests(unittest.TestCase):
     def definition(self, evaluator, *, behaviors=BehaviorRegistry()):
-        return Definition(id=object(), initial=Phase.OPEN, states=(State(Phase.OPEN),),
+        return Definition(id=object(), initial=Phase.OPEN, states=(State(Phase.OPEN, terminal=True),),
             transitions=(), capabilities=(Capability(Policy.EDIT, evaluator),), behaviors=behaviors)
 
     def test_native_report_is_advisory_and_detached(self):

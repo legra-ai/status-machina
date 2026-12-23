@@ -39,8 +39,11 @@ use super::{
 ///         MachineDefinition::<(), (), ()>::builder(MachineId::try_new("seal").unwrap())
 ///             .initial(state("open"))
 ///             .forbid(ForbiddenEdge::new(state("sealing"), state("cancelled")))?;
-///     for name in ["open", "sealing", "done", "cancelled"] {
+///     for name in ["open", "sealing"] {
 ///         builder = builder.state(StateDefinition::builder(state(name)).build())?;
+///     }
+///     for name in ["done", "cancelled"] {
+///         builder = builder.state(StateDefinition::builder(state(name)).terminal().build())?;
 ///     }
 ///     for (name, from, to) in edges {
 ///         let edge = Transition::builder(TransitionId::try_new(*name).unwrap())

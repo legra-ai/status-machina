@@ -157,6 +157,7 @@ impl<I: status_machina::MachineIds> Rejection for DefinitionBuildError<I> {
             Self::ForbiddenTransition { .. } => "forbidden_transition",
             Self::UnreachableState { .. } => "unreachable_state",
             Self::TerminalHasOutgoingTransition { .. } => "terminal_transition",
+            Self::DeadEndNotTerminal { .. } => "dead_end_state",
             Self::InitialInvariantFailed { .. } => "initial_invariant",
             Self::StateEffectLimitExceeded { .. }
             | Self::StateActionLimitExceeded { .. }
@@ -191,6 +192,7 @@ impl<I: status_machina::MachineIds> Rejection for DefinitionBuildError<I> {
             Self::DuplicateForbiddenEdge { .. } => "duplicate_forbidden_edge",
             Self::ForbiddenTransition { .. } => "forbidden_transition",
             Self::TerminalHasOutgoingTransition { .. } => "terminal_has_outgoing_transition",
+            Self::DeadEndNotTerminal { .. } => "dead_end_not_terminal",
             Self::StateActionLimitExceeded { .. } => "state_action_limit_exceeded",
             Self::InitialInvariantFailed { .. } => "initial_invariant_failed",
         }

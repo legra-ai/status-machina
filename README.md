@@ -63,7 +63,7 @@ let transition = Transition::<(), (), (), (), (), OrderIds>::builder(1)
 let definition = MachineDefinition::<(), (), (), (), (), OrderIds>::builder(42)
     .initial(State::Pending)
     .state(StateDefinition::builder(State::Pending).build()).unwrap()
-    .state(StateDefinition::builder(State::Complete).build()).unwrap()
+    .state(StateDefinition::builder(State::Complete).terminal().build()).unwrap()
     .transition(transition).unwrap().build().unwrap();
 let mut instance = definition.instantiate(Instance(7), ()).unwrap();
 let decision = instance.evaluate(Event::new(Kind::Finish, ()), &()).unwrap();
@@ -128,7 +128,8 @@ executes it only after acceptance.
 
 ## Default refusal, forbidden edges and terminal states
 
-Three separate rules keep a definition from moving where it should not:
+Four separate rules keep a definition from moving where it should not, or from
+stopping where it should not:
 
 - **Default refusal.** Dispatch refuses any event with no declared edge from the
   current state. A refusal leaves state, data and revision unchanged and
@@ -148,13 +149,24 @@ Three separate rules keep a definition from moving where it should not:
 - **Terminal states.** Construction already rejects every outgoing edge of a
   terminal state (`TerminalHasOutgoingTransition`), a stronger rule that needs
   no prohibitions.
+- **Dead ends are terminal.** A state that no transition leaves must be marked
+  terminal (`StateDefinitionBuilder::terminal`, `StateRecord::terminal`), or
+  `build` returns `DefinitionBuildError::DeadEndNotTerminal` naming every such
+  state in declaration order. A transition to any state counts as leaving,
+  including an internal or external self-transition, so a state whose only
+  edges return to itself is not a dead end. Dispositions never move the
+  machine and do not count: a dead end with dispositions must still be marked,
+  and a terminal state may keep its dispositions. A machine without any
+  terminal state is valid when every state has an exit, as in a cycle.
+  Unreachable states are reported first (`UnreachableState`).
 
 Explicit event dispositions stay distinct from transitions and are unaffected by
 prohibitions. `MachineDefinition::forbidden_edges` and
 `StructuralCoverage::forbidden_edges` expose the typed pairs (coverage orders
 them by source, then destination); diagrams never render them as routes.
 `DefinitionRecord::forbidden_edges` passes record prohibitions through the same
-builder check, so native and record-bound definitions validate identically.
+builder check, and record binding applies the same dead-end rule, so native and
+record-bound definitions validate identically.
 Validation runs no callbacks. See the compiled
 [forbidden-edge example](examples/forbidden_edges.rs).
 

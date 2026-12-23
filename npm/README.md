@@ -123,7 +123,7 @@ which every operation throws `DisposedError`.
 
 ### Default refusal, forbidden edges and terminal states
 
-Three rules keep a machine from moving where it should not:
+Four rules keep a machine from moving, or stopping, where it should not:
 
 - **Default refusal**: an event with no declared edge from the current state
   returns `{ kind: 'refused' }` and changes nothing. No prohibition is needed
@@ -140,6 +140,14 @@ Three rules keep a machine from moving where it should not:
   complement.
 - **Terminal states**: an outgoing edge from a terminal state throws
   `TerminalTransitionError`, with or without a prohibition.
+- **Dead ends are terminal**: a state that no transition leaves must be
+  declared `{ id, terminal: true }` (in a `StateRecord` too), otherwise the
+  definition throws `DeadEndStateError` with `context.states`, a frozen array of
+  every such native state in declaration order, and
+  `context.reason === 'dead_end_not_terminal'`. Any transition counts as
+  leaving, self-transitions included; dispositions do not, so a dead end with
+  dispositions must still be marked, and a terminal state may keep them. A
+  machine without terminal states is valid when every state has an exit.
 
 Dispositions are unaffected. `definition.forbiddenEdges` and
 `structuralCoverage().forbiddenEdges` expose the pairs; diagrams never draw
@@ -161,13 +169,14 @@ try {
 ## Errors
 
 Every error is a `StatusMachinaError` whose `context` names native identities
-(`state`, `transition`, `condition`, `disposition`, `action`, `effect`,
+(`state`, `states`, `transition`, `condition`, `disposition`, `action`, `effect`,
 `event`, `capability`, `story`, `implementation`) and, for kernel rejections,
 the kernel variant as `reason`. Callback failures keep the original error as
 `cause`.
 
 - `DefinitionError`: `UnknownStateError`, `DuplicateIdentifierError`,
-  `UnreachableStateError`, `TerminalTransitionError`, `ForbiddenTransitionError`,
+  `UnreachableStateError`, `TerminalTransitionError`, `DeadEndStateError`,
+  `ForbiddenTransitionError`,
   `InternalTransitionError`,
   `InvalidConditionError`, `InvalidDispositionError`, `DefinitionLimitError`,
   `InitialInvariantError`, `UnknownCapabilityError`, `BindingError`

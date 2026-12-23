@@ -93,7 +93,7 @@ test('rejected dispatch and invalid initial data are execution failures', () => 
   assert.equal(report.result.steps.at(-1).after, Phase.Paid);
   assert.deepEqual(observed.at(-1), { kind: 'dispatch_failed' });
   // Replay data that fails the initial state's invariant fails at step 0, with no steps.
-  const guarded = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart, invariant: data => data.paid.length === 0 }], transitions: [] });
+  const guarded = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart, invariant: data => data.paid.length === 0, terminal: true }], transitions: [] });
   report = ScenarioReplay.run(guarded, { id: 'r', data: { paid: [1] }, scenarios: set([['a', [step(Input.Pay)]]]) });
   assert.deepEqual(report.result, { kind: 'execution_failed', scenario: 'a', step: 0, failure: ScenarioFailure.InvalidInitialData, steps: [] });
 });
@@ -164,10 +164,10 @@ test('callback failures stop replay with their original cause', () => {
     assertions: [new ScenarioAssertion({ id: 'promise', evaluate: () => Promise.resolve(true) })] }),
   error => error instanceof CallbackError && error.cause instanceof TypeError);
   const guard = new Error('guard raised');
-  const broken = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart }, { id: Phase.Paid }],
+  const broken = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart }, { id: Phase.Paid, terminal: true }],
     transitions: [{ id: 't', source: Phase.Cart, event: Input.Pay, target: Phase.Paid, guard: { id: 'g', predicate: () => { throw guard; } } }] });
   assert.throws(() => ScenarioReplay.run(broken, { id: 'r', data: order(), scenarios }), error => error instanceof CallbackError && error.cause === guard);
   const snapshot = new Error('snapshot raised');
-  const copying = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart }], transitions: [], snapshot: () => { throw snapshot; } });
+  const copying = new Definition({ id: 'd', initial: Phase.Cart, states: [{ id: Phase.Cart, terminal: true }], transitions: [], snapshot: () => { throw snapshot; } });
   assert.throws(() => ScenarioReplay.run(copying, { id: 'r', data: order(), scenarios }), error => error instanceof SnapshotError && error.cause === snapshot);
 });
