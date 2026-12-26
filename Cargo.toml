@@ -43,7 +43,7 @@ additional_files = [
 ]
 
 [build-dependencies]
-rhusky = "2.0.5"
+rhusky = "2.0.25"
 
 [workspace]
 resolver = "3"
