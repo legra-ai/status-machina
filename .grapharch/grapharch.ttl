@@ -1,5 +1,6 @@
 @prefix ga: <https://ekgf.org/ontology/grapharch#> .
 @prefix dct: <http://purl.org/dc/terms/> .
+@prefix artgov: <https://ekgf.org/ontology/artifact-governance#> .
 
 <urn:status-machina:site> a ga:SiteOverlay ;
     ga:excludeSourcePath "EXTRACTION.md", "docs/bindings-design.md" ;
@@ -37,3 +38,7 @@
     dct:title "Python binding" ; ga:sourcePath "python/README.md" .
 <urn:status-machina:node> a ga:NavigationEntry ; ga:order 6 ;
     dct:title "Node.js binding" ; ga:sourcePath "npm/README.md" .
+
+# Module "Text and state", described in https://github.com/legra-ai/.github/blob/main/.grapharch/families.ttl
+<https://github.com/legra-ai/status-machina> a artgov:Repository ;
+    artgov:inModule <urn:uuid:55540f61-72bc-40bd-aefc-8741970da7ff> .
