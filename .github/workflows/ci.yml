@@ -226,7 +226,7 @@ jobs:
     # then build and test a wheel from it outside any Git repository, with CI
     # unset so the root build script runs rhusky as on a user's machine, using
     # the declared minimum Rust (the crates' rust-version).
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","public-build"]') || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
       run:
